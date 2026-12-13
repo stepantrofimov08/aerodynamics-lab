@@ -4,7 +4,7 @@ Does more downforce always make a car faster?
 
 Stepan Trofimov's interactive study of three Nissan GT-R aerodynamic configurations at Monza in Assetto Corsa.
 
-[View the website](https://stepan-aerodynamics-lab.rateddumpling1.chatgpt.site/)
+[View the website](https://stepantrofimov08.github.io/aerodynamics-lab/)
 
 ## Running locally
 

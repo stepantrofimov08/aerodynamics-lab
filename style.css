@@ -2,16 +2,17 @@
 
 .cloud-title{z-index:-1;visibility:hidden;mask-composite:intersect}
 
-html{scroll-behavior:auto;overscroll-behavior-y:none}
-.scene-content{position:absolute;inset:0;isolation:isolate;opacity:var(--scene-opacity,1);transform:translate3d(var(--scene-drift,0px),0,0)}
-.hero[data-exit="active"] .scene-content{will-change:transform,opacity,mask-image;pointer-events:none}
-.hero[data-exit="active"] .cloud-title{opacity:var(--title-opacity,1);transform:translate3d(var(--title-drift,0px),0,0);will-change:transform,opacity}
-.hero[data-exit="pending"] .controls,.hero[data-exit="active"] .controls{opacity:0;pointer-events:none}
-.hero[data-exit="complete"] .scene-content{visibility:hidden;pointer-events:none}
-.exit-gust{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:2;pointer-events:none}
-.gust-fallback{position:absolute;width:265%;height:140%;max-width:none;top:-20%;left:0;z-index:2;pointer-events:none;filter:brightness(.66);will-change:transform,opacity}
-.stage-two{min-height:560px;background:#000;outline:none}
-@media(prefers-reduced-motion:reduce){.hero .scene-content,.hero .cloud-title{will-change:auto}}
+.scene-content{position:absolute;inset:0;isolation:isolate}
+.hero{background:#000}
+.byline{position:absolute;top:calc(1.75rem + env(safe-area-inset-top));left:0;right:0;text-align:center;margin:0;color:#d6d9db;font:500 .9rem/1.5 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+body{isolation:isolate;background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#101215 url("./gtr-intro-v31-poster.webp") center top/100% 240% no-repeat;pointer-events:none}
+main{background:linear-gradient(to bottom,#050608,transparent min(22vh,14rem)) 0 max(560px,100svh)/100% min(22vh,14rem) no-repeat}
+.contact{width:min(88%,76rem);margin:auto;border-top:1px solid #44494a;padding:clamp(2rem,6vw,5rem) 0;display:flex;align-items:baseline;justify-content:space-between;gap:1.75rem;flex-wrap:wrap}
+.contact h2{margin:0;font:500 clamp(2.2rem,4vw,4rem)/1.04 Arial,sans-serif;letter-spacing:-.05em}
+.contact address{display:flex;flex-wrap:wrap;gap:1.2rem 2rem;font:normal 1.125rem/1.5 Arial,sans-serif;min-width:0}
+.contact a{color:#e6ebe7;text-underline-offset:.35em;overflow-wrap:anywhere}
+.contact a:is(:hover,:focus-visible){color:var(--accent)}
 .stage-two{width:min(88%,76rem);margin:auto;padding:clamp(3rem,9vw,9rem) 0}
 .stage-two>section{display:grid;grid-template-columns: 2fr 3fr;gap:8%;align-items:start}
 .stage-two>section+section{margin-top:7vw;padding-top:7vw;border-top:1px solid #303436}
@@ -34,7 +35,7 @@ html{scroll-behavior:auto;overscroll-behavior-y:none}
 .experiment summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .experiment h3{margin:3rem 0 1rem;font-size:clamp(1.6rem,2.4vw,2.2rem);font-weight:500;letter-spacing:-.03em}
 .experiment h4{margin:2rem 0 .6rem;font-size:1.25rem}
-.stage-two[aria-hidden=true] .experiment{visibility:hidden}
+
 .times{width:100%;border-collapse:collapse;margin:2.4rem 0;text-align:left;font-size:clamp(1rem,1.5vw,1.25rem)}
 .times caption{text-align:left;margin-bottom:1rem;font-weight:600;line-height:1.4}
 .times th,.times td{padding:1rem 0;border-bottom:1px solid #383e40;font-weight:400}

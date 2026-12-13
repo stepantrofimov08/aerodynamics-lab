@@ -4,12 +4,12 @@ const cloudStill=document.querySelector('#cloud-still'),poster=document.querySel
 const pause=document.querySelector('#pause'),replay=document.querySelector('#replay');
 const play=document.querySelector('#play'),loading=document.querySelector('#loading');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ready=false,failed=false,cloudFailed=false,cloudPending=false,exitHolding=false,raf=0;
+let ready=false,failed=false,cloudFailed=false,cloudPending=false,raf=0;
 function update(){
  const paused=video.ended?cloud.paused:video.paused;
  pause.setAttribute('aria-label',paused?'Resume animation':'Pause animation');
  pause.classList.toggle('paused',paused);
- pause.disabled=!ready||failed||reduced||exitHolding||(video.ended&&cloudFailed);
+ pause.disabled=!ready||failed||reduced||(video.ended&&cloudFailed);
 }
 function syncTitle(){
  const complete=video.ended||reduced||failed;
@@ -29,9 +29,9 @@ function syncTitle(){
  for(const layer of [cloud,cloudStill])layer.style.maskImage=`${horizontal},${vertical}`;
 }
 async function startCloud(){
- if(exitHolding||reduced||cloudFailed||failed||cloudPending||video.currentTime<8.4||(!video.ended&&video.paused)||!cloud.paused)return;
+ if(reduced||cloudFailed||failed||cloudPending||video.currentTime<8.4||(!video.ended&&video.paused)||!cloud.paused)return;
  cloudPending=true;
- try{await cloud.play();}catch{useCloudStill();}finally{cloudPending=false;if(exitHolding)cloud.pause();update();}
+ try{await cloud.play();}catch{useCloudStill();}finally{cloudPending=false;update();}
 }
 function tick(){syncTitle();startCloud();if(!video.paused&&!video.ended&&!failed)raf=requestAnimationFrame(tick);}
 function track(){cancelAnimationFrame(raf);tick();}
@@ -42,9 +42,9 @@ function showStill(){
  cancelAnimationFrame(raf);syncTitle();update();replay.disabled=true;
 }
 async function begin(){
- if(exitHolding||failed||reduced)return;
+ if(failed||reduced)return;
  play.hidden=true;
- try{if(!video.ended)await video.play();if(exitHolding){video.pause();return;}await startCloud();update();}catch{if(!exitHolding)play.hidden=false;update();}
+ try{if(!video.ended)await video.play();await startCloud();update();}catch{play.hidden=false;update();}
 }
 function onReady(){
  if(ready||failed)return;
@@ -71,21 +71,3 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){video.paus
 new ResizeObserver(syncTitle).observe(video);
 if(reduced){video.autoplay=false;video.pause();}
 if(video.readyState>=2)onReady();
-
-// The scroll stage suspends playback without changing the approved intro frame.
-let exitResumeState=null;
-globalThis.heroPlayback={
- suspend(){
-  if(exitHolding)return;
-  exitResumeState={intro:!video.paused&&!video.ended,cloud:!cloud.paused,notReady:!ready,playHidden:play.hidden};
-  exitHolding=true;video.pause();cloud.pause();cancelAnimationFrame(raf);
-  replay.disabled=true;play.hidden=true;update();
- },
- resume(){
-  const saved=exitResumeState;exitHolding=false;exitResumeState=null;
-  replay.disabled=!ready||failed||reduced;
-  if(saved?.intro||saved?.notReady)begin();else if(saved?.cloud)startCloud();
-  else if(saved)play.hidden=saved.playHidden;
-  syncTitle();update();
- }
-};

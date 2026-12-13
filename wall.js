@@ -5,7 +5,7 @@ const T=THREE, article=document.querySelector('#stage-two');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const surface=document.createElement('canvas'),plate=document.createElement('canvas');
 const ctx=plate.getContext('2d'),scene=new T.Scene(),camera=new T.PerspectiveCamera();
-let gpu, W,H,D,ratio,frame,dirty=true;
+let gpu, W,H,D,vx,vy,ratio,frame,dirty=true;
 try{
  const gl=surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
  if(gl)gpu=new T.WebGLRenderer({canvas:surface,context:gl,alpha:true,antialias:true});
@@ -24,7 +24,7 @@ const width=s=>[...s].reduce((v,c)=>v+face.data.glyphs[c].ha/units,0);
 const smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
 const sun=new T.DirectionalLight(0xfff9f2,2.1);
 sun.position.set(-.52,.85,1);scene.add(sun,new T.HemisphereLight(0xebf3ff,0x89909a,1.35));
-const steel=new T.MeshStandardMaterial({color:0x303437,roughness:.79});
+const steel=new T.MeshStandardMaterial({color:0x909aa3,roughness:.76,emissive:0x202327});
 const cap=new T.MeshStandardMaterial({roughness:.88});
 const matrix=new T.Matrix4(),color=new T.Color();
 function glyph(c,title){
@@ -35,7 +35,7 @@ function glyph(c,title){
   ring.getPoints(title?6:3).forEach(({x,y},i)=>path[i?'lineTo':'moveTo'](x,-y));path.closePath()
  }
  const g={path,count:0};
- if(gpu)g.geo=new T.ExtrudeGeometry(shapes,{depth:1,bevelEnabled:title,bevelSegments:1,bevelThickness:.026,bevelSize:1.05,curveSegments:title?6:3});
+ if(gpu)g.geo=new T.ExtrudeGeometry(shapes,{depth:1,bevelEnabled:true,bevelSegments:1,bevelThickness:.026,bevelSize:title?1.05:.65,curveSegments:title?6:3});
  glyphs.set(key,g);return g;
 }
 function stamp(g,x,y,size,z,light){
@@ -56,15 +56,17 @@ function stamp(g,x,y,size,z,light){
  g.mesh.setColorAt(g.count++,color.setScalar(light));
 }
 function layout(){
- W=document.documentElement.clientWidth;H=innerHeight;D=Math.max(W,H)*1.12;
+ W=document.documentElement.clientWidth;H=innerHeight;D=Math.max(W,H)*2.1;
+ // Keep the wall pixel-aligned and view the raised edges from below right.
+ vx=W*.5+D*.56;vy=H*.5+D*.68;
  ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(3000000/(W*H)));
  plate.width=Math.round(W*ratio);plate.height=Math.round(H*ratio);
  ctx.setTransform(ratio,0,0,ratio,0,0);
  if(gpu){
   gpu.setPixelRatio(ratio);gpu.setSize(W,H,false);
-  camera.position.set(W*.24,H*.93,D);camera.aspect=W/H;
+  camera.position.set(vx,H-vy,D);camera.aspect=W/H;
   camera.fov=2*Math.atan(H/(2*D))*180/Math.PI;camera.near=D*.4;camera.far=D*2;
-  camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=.52;camera.projectionMatrix.elements[9]=-.86;
+  camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=1-2*vx/W;camera.projectionMatrix.elements[9]=2*vy/H-1;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  }
  const widths=blocks.map(b=>shown(b)?b.el.clientWidth:0);
@@ -103,8 +105,9 @@ function paint(b,rect){
  if(!b.rows)prepare(b);
  const size=b.size,title=b.title,x=rect.left;
  const distance=Math.abs(rect.top+rect.height/2-H/2);
- const f=reduced.matches?1:smooth((H*.44+rect.height*.25-distance)/(H*.32));
- const z=.25*f*Math.min(size*(title?.84:1.47),D*(title?.054:.033));
+ const reach=H*.46+rect.height*.22;
+ const f=reduced.matches?1:smooth(1-distance/reach);
+ const z=.25*f*Math.min(size*(title?.84:1.47),Math.max(W,H)*1.12*(title?.054:.033));
  const amount=.8*smooth(f);
  const shade=(title?.01:.018)+(title?.092:.115)*amount;
  const light=(title?.133:.21)*(1-f)+(.048*(1+amount*(title?.35:.2))+shade)*f;
@@ -116,16 +119,27 @@ function paint(b,rect){
   ctx.strokeStyle='#050608';ctx.stroke(path);
   const base=Math.round((title?103:128)*(1-.93*smooth(f/.45)));ctx.fillStyle='rgb('+base+','+(base+4)+','+(base+8)+')';ctx.fill(path,'evenodd');
   if(z>.05){
-   ctx.save();ctx.translate(z*.62,z*.94);
+   ctx.save();ctx.translate(z*.40,z*.52);
    ctx.fillStyle='rgba(0,0,0,'+amount+')';ctx.fill(path,'evenodd');ctx.restore();
    if(gpu){
     for(const a of letters)stamp(a.g,x+a.x,y,size,z,light)
    }else{
-    const n=Math.ceil(z*.55);
+    const n=Math.max(2,Math.ceil(z*1.12));
     for(let k=1;k<=n;k++){
      const s=D/(D-z*k/n);
-     ctx.save();ctx.translate((x-W*.24)*(s-1),(y-H*.07)*(s-1));ctx.scale(s,s);
-     const v=Math.round((title?103:128)+smooth(f)*(title?31:26));ctx.fillStyle=k===n?'rgb('+v+','+(v+5)+','+(v+9)+')':'#181a1d';ctx.fill(path,'evenodd');ctx.restore()
+     ctx.save();ctx.translate((x-vx)*(s-1),(y-vy)*(s-1));ctx.scale(s,s);
+     if(k<n){
+      const v=Math.round(24+40*k/n);
+      ctx.fillStyle='rgb('+v+','+(v+4)+','+(v+8)+')';
+     }else{
+      const v=Math.round((title?103:128)+smooth(f)*(title?31:26));
+      const gradient=ctx.createLinearGradient(0,-size,0,size*.14);
+      gradient.addColorStop(0,'rgb('+(v+12)+','+(v+16)+','+(v+19)+')');
+      gradient.addColorStop(1,'rgb('+(v-15)+','+(v-11)+','+(v-8)+')');
+      ctx.fillStyle=gradient;
+      ctx.save();ctx.translate(-.35*f,-.85*f);ctx.fillStyle='rgba(200,209,215,'+f*.7+')';ctx.fill(path,'evenodd');ctx.restore()
+     }
+     ctx.fill(path,'evenodd');ctx.restore()
     }
    }
   }

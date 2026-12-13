@@ -2,81 +2,180 @@
 'use strict';
 if (!window.THREE || typeof face==='undefined' || !window.Path2D) return;
 const T=THREE, article=document.querySelector('#stage-two');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const surface=document.createElement('canvas'),plate=document.createElement('canvas');
-const ctx=plate.getContext('2d'),scene=new T.Scene(),camera=new T.PerspectiveCamera();
-let gpu, W,H,D,vx,vy,ratio,frame,dirty=true;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const surface=document.createElement('canvas'),plate=document.createElement('canvas'),scene=new T.Scene(),camera=new T.PerspectiveCamera();
+let gpu,ctx,W,H,D,vx,vy,ratio,mobile,quality=1,dirty=true;
 try{
- const gl=surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
- if(gl)gpu=new T.WebGLRenderer({canvas:surface,context:gl,alpha:true,antialias:true});
+ const gl=surface.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
+ if(gl)gpu=new T.WebGLRenderer({canvas:surface,context:gl,alpha:false,antialias:true});
 }catch{}
-if(!ctx)return;
-for(const c of [plate,...gpu?[surface]:[]]){
- c.className='wall-layer';c.setAttribute('aria-hidden','true');document.body.append(c);
-}
-const glyphs=new Map(), units=face.data.resolution;
+if(!gpu)ctx=surface.getContext('2d');
+
+if(!gpu&&!ctx)return;
+surface.className='wall-layer';
+surface.setAttribute('aria-hidden','true');
+document.body.prepend(surface);
+const sun=new T.DirectionalLight(0xfff9f2,2.1),ambient=new T.HemisphereLight(0xebf3ff,0x89909a,1.35);
+scene.add(sun,ambient,sun.target);
+if(gpu){gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true}
+const map=new T.CanvasTexture(plate);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+const wallMat=new T.MeshStandardMaterial({map,roughness:.88});
+
+map.wrapT=T.RepeatWrapping;
+const panel=new T.Group(),tiles=new Map();
+scene.add(panel);
+let full,offset=0,frame=0,disabled=false;
 const blocks=[...article.querySelectorAll('h2,h3,h4,p')].map(el=>{
  const text=el.textContent.trim().replaceAll('’',"'").replace(/\s+/g,' ');
  return {el,text,title:el.tagName!=='P',words:text.split(' ')}
 }).filter(b=>!b.el.querySelector('sub,code')&&[...b.text].every(c=>face.data.glyphs[c]));
 const shown=b=>!b.el.closest('details:not([open]),[hidden]');
-const width=s=>[...s].reduce((v,c)=>v+face.data.glyphs[c].ha/units,0);
-const smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
-const sun=new T.DirectionalLight(0xfff9f2,2.1);
-sun.position.set(-.52,.85,1);scene.add(sun,new T.HemisphereLight(0xebf3ff,0x89909a,1.35));
-const steel=new T.MeshStandardMaterial({color:0x909aa3,roughness:.76,emissive:0x202327});
-const cap=new T.MeshStandardMaterial({roughness:.88});
-const matrix=new T.Matrix4(),color=new T.Color();
-function glyph(c,title){
- const key=Number(title)+c;
- if(glyphs.has(key))return glyphs.get(key);
- const shapes=face.generateShapes(c,100),path=new Path2D();
- for(const shape of shapes)for(const ring of [shape,...shape.holes]){
-  ring.getPoints(title?6:3).forEach(({x,y},i)=>path[i?'lineTo':'moveTo'](x,-y));path.closePath()
+const width=s=>[...s].reduce((v,c)=>v+face.data.glyphs[c].ha/face.data.resolution,0);
+
+// Only the wall panels surrounding the viewport need an engraved texture.
+function makeTile(id){
+ const engraved=document.createElement('canvas'),start=id*full;
+ engraved.width=W;engraved.height=full;
+ const g=engraved.getContext('2d');
+ g.drawImage(plate,0,0);g.translate(0,-start);g.lineJoin='round';
+ for(const b of blocks){
+  if(!b.active||b.y+b.height<start-5||b.y>start+full+5)continue;
+  prepare(b);
+  const {path,index,size}=b;
+  const edge=index?Math.min(1.05,size*.056):Math.min(1.65,size*.036);
+  g.save();g.translate(0,edge*.76);
+  g.strokeStyle='rgba(200,212,220,.25)';g.lineWidth=edge*1.65;g.stroke(path);g.restore();
+  g.strokeStyle='rgba(3,5,7,.94)';g.lineWidth=edge*2;g.stroke(path);
+  g.save();g.clip(path,'evenodd');g.drawImage(plate,0,start);
+  g.fillStyle=index?'rgba(213,223,230,.20)':'rgba(213,223,230,.14)';
+  g.fillRect(0,start,W,full);g.restore();
  }
- const g={path,count:0};
- if(gpu)g.geo=new T.ExtrudeGeometry(shapes,{depth:1,bevelEnabled:true,bevelSegments:1,bevelThickness:.026,bevelSize:title?1.05:.65,curveSegments:title?6:3});
- glyphs.set(key,g);return g;
+
+ const tile={image:engraved};
+ if(gpu){
+  const texture=new T.CanvasTexture(engraved);
+  texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
+  const mat=wallMat.clone();mat.map=texture;
+  tile.mesh=new T.Mesh(new T.PlaneGeometry(W,full),mat);
+  tile.mesh.position.set(W/2,H-start-full/2,0);
+  tile.mesh.receiveShadow=true;panel.add(tile.mesh)
+ }
+ tiles.set(id,tile);return tile
 }
-function stamp(g,x,y,size,z,light){
- if(!g.mesh||g.count===g.mesh.instanceMatrix.count){
-  const old=g.mesh;
-  const mesh=new T.InstancedMesh(g.geo,[cap,steel],old?old.instanceMatrix.count*2:32);
-  mesh.frustumCulled=false;
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  if(old){
-   mesh.instanceMatrix.array.set(old.instanceMatrix.array);
-   mesh.setColorAt(0,color);mesh.instanceColor.array.set(old.instanceColor.array);
-   scene.remove(old);old.dispose();
-  }
-  g.mesh=mesh;scene.add(mesh)
+function dropTile(id,t){
+ if(t.mesh){panel.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map.dispose();t.mesh.material.dispose()}
+ t.image.width=0;tiles.delete(id)
+}
+const steel=new T.MeshStandardMaterial({color:0x303437,roughness:.79});
+function makeWall(){
+ plate.width=W;plate.height=full;
+ const g=plate.getContext('2d'),im=g.createImageData(W,full),pix=im.data;
+ let seed=217;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5;
+ const a=Float32Array.from({length:65536},rnd);
+ function noise(x,y){let i=x|0,j=y|0,u=x-i,v=y-j;const p=(l,m)=>a[(l&255)+256*(m&255)];return (1-v)*((1-u)*p(i,j)+u*p(i+1,j))+v*((1-u)*p(i,j+1)+u*p(i+1,j+1))}
+ for(let y=0,k=0;y<full;y++){let row=rnd()*2;
+ for(let x=0;x<W;x++,k+=4){
+ const r=(x/W-.36)**2+1.55*(y/H-.4-Math.round((y/H-.4)/.8)*.8)**2;
+ let v=19+57*Math.exp(-4.8*r)+row+noise(x/80,y/80)*6+noise(x/7,y/7)*5+rnd()*14;
+ let seam=Math.round(Math.min(x,W-1-x)-W*.038);if(seam===0||seam===-1)v*=.32;if(seam===1)v+=12;
+ pix[k]=v;pix[k+1]=v+3;pix[k+2]=v+6;pix[k+3]=255;
+ }}
+ g.putImageData(im,0,0);map.needsUpdate=true;
+}
+const glyphs=new Map();
+function glyph(font,ch,bold=false){
+ const key=+bold+ch;
+ if(glyphs.has(key))return glyphs.get(key);
+ const shapes=font.generateShapes(ch,100),path=new Path2D();
+ for(const shape of shapes)for(const ring of [shape,...shape.holes]){
+ ring.getPoints(bold?6:3).forEach(({x,y},i)=>path[i?'lineTo':'moveTo'](x,-y));path.closePath()
  }
- matrix.makeScale(size/100,size/100,z).setPosition(x,H-y,0);
- g.mesh.setMatrixAt(g.count,matrix);
- g.mesh.setColorAt(g.count++,color.setScalar(light));
+
+ // Index a glyph once, then reuse it for every occurrence in a paragraph.
+ const data={path,advance:font.data.glyphs[ch].ha*100/font.data.resolution};
+ if(gpu&&shapes.length){
+  const geo=new T.ExtrudeGeometry(shapes,{depth:1,bevelEnabled:bold,bevelSegments:1,bevelThickness:.026,bevelSize:1.05,curveSegments:bold?6:3});
+  const p=geo.attributes.position.array,n=geo.attributes.normal.array;
+  const vertices=[],caps=[],sides=[],unique=new Map();
+  for(let j=0;j<p.length;j+=3){
+   if(n[j+2]<-.999&&p[j+2]<=0)continue;
+   const v=[p[j],p[j+1],p[j+2],n[j],n[j+1],n[j+2]],key=v.join(',');
+   if(!unique.has(key)){unique.set(key,vertices.length/6);vertices.push(...v)}
+   ;(n[j+2]>.999&&p[j+2]>.9?caps:sides).push(unique.get(key))
+  }
+  Object.assign(data,{vertices,caps,sides});geo.dispose()
+ }
+ glyphs.set(key,data);return data
+}
+function prepare(b){
+ if(b.path)return;
+ b.path=new Path2D();b.letters=[];
+ const s=b.size/100;
+ b.lines.forEach((line,i)=>{
+  let x=b.x;const y=b.y+b.size*1.05+i*b.step;
+  for(const c of line){
+   const g=glyph(face,c,!b.index);
+   if(c!==' '){
+    b.path.addPath(g.path,new DOMMatrix([s,0,0,s,x,y]));
+    if(gpu)b.letters.push({x,y,g})
+   }
+   x+=g.advance*s
+  }
+ })
+}
+function makeMesh(b){
+ const s=b.size/100;
+ let count=0,nc=0,ns=0;
+ for(const {g} of b.letters){count+=g.vertices.length/6;nc+=g.caps.length;ns+=g.sides.length}
+ const positions=new Float32Array(count*3),normals=new Float32Array(count*3),uv=new Float32Array(count*2);
+ const indices=count>65535?new Uint32Array(nc+ns):new Uint16Array(nc+ns);
+ let i=0,cap=0,side=nc;
+ for(const {x,y,g} of b.letters){
+  for(const k of g.caps)indices[cap++]=i+k;
+  for(const k of g.sides)indices[side++]=i+k;
+  const v=g.vertices;
+  for(let j=0;j<v.length;j+=6,i++){
+   const X=x+v[j]*s,Y=y-v[j+1]*s;
+   positions[3*i]=X;positions[3*i+1]=H-Y;positions[3*i+2]=v[j+2];
+   normals[3*i]=v[j+3];normals[3*i+1]=v[j+4];normals[3*i+2]=v[j+5];
+   uv[2*i]=X/W;uv[2*i+1]=1-Y/full
+  }
+ }
+ const geo=new T.BufferGeometry();
+ for(const [name,arr,k] of [['position',positions,3],['normal',normals,3],['uv',uv,2]])geo.setAttribute(name,new T.BufferAttribute(arr,k));
+ geo.setIndex(new T.BufferAttribute(indices,1));geo.addGroup(0,nc,0);geo.addGroup(nc,ns,1);
+ b.material=wallMat.clone();b.material.emissive.set(0xffffff);
+ b.mesh=new T.Mesh(geo,[b.material,steel]);b.mesh.position.z=-.1;b.mesh.castShadow=true;panel.add(b.mesh)
+}
+function release(b){
+ if(b.mesh){panel.remove(b.mesh);b.material.dispose();b.mesh.geometry.dispose();b.mesh=b.material=null}
+ if(b.sprites){for(const c of b.sprites)c.width=0;b.sprites=null}
+ b.path=b.letters=null
 }
 function layout(){
- W=document.documentElement.clientWidth;H=innerHeight;D=Math.max(W,H)*2.1;
- // Keep the wall pixel-aligned and view the raised edges from below right.
- vx=W*.5+D*.56;vy=H*.5+D*.68;
- ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(3000000/(W*H)));
- plate.width=Math.round(W*ratio);plate.height=Math.round(H*ratio);
- ctx.setTransform(ratio,0,0,ratio,0,0);
- if(gpu){
-  gpu.setPixelRatio(ratio);gpu.setSize(W,H,false);
-  camera.position.set(vx,H-vy,D);camera.aspect=W/H;
-  camera.fov=2*Math.atan(H/(2*D))*180/Math.PI;camera.near=D*.4;camera.far=D*2;
-  camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=1-2*vx/W;camera.projectionMatrix.elements[9]=2*vy/H-1;
-  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
- }
+ W=document.documentElement.clientWidth;H=innerHeight;mobile=W/H<1.04||W<720;
+ D=Math.max(W,H)*1.12;vx=W*.24;vy=H*.07;
+ camera.position.set(vx,H-vy,D);camera.aspect=W/H;camera.fov=2*Math.atan(H/(2*D))*180/Math.PI;camera.near=D*.4;camera.far=D*2;camera.updateProjectionMatrix();
+ camera.projectionMatrix.elements[8]=1-2*vx/W;camera.projectionMatrix.elements[9]=2*vy/H-1;
+ camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ sun.target.position.set(W/2,H/2,0);sun.position.set(W*.5-D*.52,H*.5+D*.85,D);
+ Object.assign(sun.shadow.camera,{left:-W*.78,right:W*.78,top:Math.max(H*.75,W*.5),bottom:-Math.max(H*.75,W*.5),near:1,far:D*3});
+ sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.28;sun.shadow.bias=-.00015;
+ if(!sun.shadow.map)sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);
+
+ const tileHeight=Math.round(H*.8);
+ if(plate.width!==W||full!==tileHeight){full=tileHeight;makeWall()}
+ for(const [id,t] of tiles)dropTile(id,t);
+ for(const b of blocks){release(b);b.active=false}
  const widths=blocks.map(b=>shown(b)?b.el.clientWidth:0);
  blocks.forEach((b,i)=>{
   const w=widths[i];
-  if(!w){b.rows=null;b.w=0;b.el.classList.remove('in-wall');return}
+  if(!w){b.w=0;b.el.classList.remove('in-wall');return}
+  b.active=true;b.index=b.title?0:1;
   if(w===b.w&&b.viewport===W)return;
   b.viewport=W;b.w=w;
   const wide=W>850;
-  const desired=b.title?(b.el.tagName==='H2'?Math.min(56,W*(wide?.04:.076)):Math.min(29,W*.051)):Math.min(20,Math.max(15,W*.014));
+  const desired=b.title?(b.el.tagName==='H2'?Math.min(56,W*(wide?.04:.076)):Math.min(29,W*.051)):Math.min(24,Math.max(15,W*(wide?.016:.039)));
   b.size=Math.min(desired,(w-5)/Math.max(...b.words.map(width)));
   b.step=b.size*(b.title?1.33:1.59);
   b.lines=[''];
@@ -85,102 +184,122 @@ function layout(){
    if(j>=0&&b.lines[j]&&width(line)*b.size>w-4)b.lines.push(word);else b.lines[j]=line;
   }
   b.el.style.setProperty('--height',Math.ceil(b.lines.length*b.step)+'px');
-  b.el.classList.add('in-wall');b.rows=null;
+  b.el.classList.add('in-wall');
  });
+ const origin=article.getBoundingClientRect().top;
+ for(const b of blocks)if(b.active){
+  const r=b.el.getBoundingClientRect();
+  b.x=r.left;b.y=r.top-origin;b.height=r.height;b.w=r.width
+ }
+ resize()
 }
-function prepare(b){
- b.rows=b.lines.map(line=>{
-  const path=new Path2D(),letters=[];let x=0;
-  for(const c of line){
-   if(c!==' '){
-    const g=glyph(c,b.title),s=b.size/100;
-    path.addPath(g.path,new DOMMatrix([s,0,0,s,x,0]));letters.push({x,g});
-   }
-   x+=width(c)*b.size;
-  }
-  return {path,letters}
- });
+function resize(){
+ ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(3000000/(W*H)))*quality;
+ if(gpu){gpu.setPixelRatio(ratio);gpu.setSize(W,H,false)}
+ else{surface.width=Math.round(W*ratio);surface.height=Math.round(H*ratio)}
 }
-function paint(b,rect){
- if(!b.rows)prepare(b);
- const size=b.size,title=b.title,x=rect.left;
- const distance=Math.abs(rect.top+rect.height/2-H/2);
- const reach=H*.46+rect.height*.22;
- const f=reduced.matches?1:smooth(1-distance/reach);
- const z=.25*f*Math.min(size*(title?.84:1.47),Math.max(W,H)*1.12*(title?.054:.033));
- const amount=.8*smooth(f);
- const shade=(title?.01:.018)+(title?.092:.115)*amount;
- const light=(title?.133:.21)*(1-f)+(.048*(1+amount*(title?.35:.2))+shade)*f;
- b.rows.forEach(({path,letters},i)=>{
-  const y=rect.top+i*b.step+size*1.05;
-  if(y<-size||y>H+size*2)return;
-  ctx.save();ctx.translate(x,y);
-  ctx.lineJoin='round';ctx.lineWidth=2*Math.min(title?1.65:1.05,size*(title?.036:.056));
-  ctx.strokeStyle='#050608';ctx.stroke(path);
-  const base=Math.round((title?103:128)*(1-.93*smooth(f/.45)));ctx.fillStyle='rgb('+base+','+(base+4)+','+(base+8)+')';ctx.fill(path,'evenodd');
-  if(z>.05){
-   ctx.save();ctx.translate(z*.40,z*.52);
-   ctx.fillStyle='rgba(0,0,0,'+amount+')';ctx.fill(path,'evenodd');ctx.restore();
-   if(gpu){
-    for(const a of letters)stamp(a.g,x+a.x,y,size,z,light)
-   }else{
-    const n=Math.max(2,Math.ceil(z*1.12));
-    for(let k=1;k<=n;k++){
-     const s=D/(D-z*k/n);
-     ctx.save();ctx.translate((x-vx)*(s-1),(y-vy)*(s-1));ctx.scale(s,s);
-     if(k<n){
-      const v=Math.round(24+40*k/n);
-      ctx.fillStyle='rgb('+v+','+(v+4)+','+(v+8)+')';
-     }else{
-      const v=Math.round((title?103:128)+smooth(f)*(title?31:26));
-      const gradient=ctx.createLinearGradient(0,-size,0,size*.14);
-      gradient.addColorStop(0,'rgb('+(v+12)+','+(v+16)+','+(v+19)+')');
-      gradient.addColorStop(1,'rgb('+(v-15)+','+(v-11)+','+(v-8)+')');
-      ctx.fillStyle=gradient;
-      ctx.save();ctx.translate(-.35*f,-.85*f);ctx.fillStyle='rgba(200,209,215,'+f*.7+')';ctx.fill(path,'evenodd');ctx.restore()
-     }
-     ctx.fill(path,'evenodd');ctx.restore()
-    }
-   }
-  }
-  ctx.restore()
- })
+function cacheSprites(b){
+
+ const pad=b.index?12:48;
+ const x=Math.floor(b.x)-pad,y=Math.floor(b.y)-pad;
+ const w=Math.ceil(b.w)+2*pad,h=Math.ceil(b.height)+2*pad;
+ b.box=[x,y,w,h];
+ function sprite(type){
+ const c=document.createElement('canvas'),s=type==='shadow'?.5:Math.min(devicePixelRatio,1.5);
+ c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);
+ const g=c.getContext('2d');g.scale(s,s);g.translate(-x,-y);
+ g.fillStyle='#111417';
+ if(type==='shadow'){g.filter='blur('+(s*(b.index?2:9))+'px)';g.fillStyle='#000'}
+ g.fill(b.path,'evenodd');
+ if(type==='light'||type==='flat'){
+ g.globalCompositeOperation='source-atop';for(let top=Math.floor(y/full)*full;top<y+h;top+=full)g.drawImage(plate,0,top);
+ if(type==='flat'){g.fillStyle=b.index?'rgba(213,223,230,.20)':'rgba(213,223,230,.14)';g.fillRect(x,y,w,h)}
+ if(type==='light'){g.fillStyle=b.index?'rgba(234,239,244,.32)':'rgba(224,230,235,.32)';g.fillRect(x,y,w,h)}
+ }
+ return c
+ }
+ b.sprites=['shadow','side','flat','light'].map(sprite)
 }
+function project(b,z,amount){
+ const [x,y,w,h]=b.box;
+ function layer(i,u,ox=0,oy=0,a=1){
+ const s=D/(D-u);ctx.globalAlpha=a;
+ ctx.drawImage(b.sprites[i],vx+(x-vx)*s+ox,vy+(y-offset-vy)*s+oy,w*s,h*s);
+ }
+ layer(0,0,z*.43,z*.71,Math.min(.8,amount*1.6));
+ const count=Math.max(1,Math.ceil(z*(b.index?.42:.19)));
+ for(let j=0;j<count;j++)layer(1,z*j/count);
+ layer(3,z,-amount*.6,-amount*1.35,amount);
+ layer(2,z);layer(3,z,0,0,amount);ctx.globalAlpha=1
+}
+
 function draw(){
- frame=0;
+ const bounds=article.getBoundingClientRect();
+ if(bounds.top>=H){surface.hidden=true;return}
+ surface.hidden=false;
+ offset=-bounds.top;panel.position.y=offset;
+ surface.style.clipPath='inset('+Math.max(0,bounds.top)+'px 0 0)';
+ const first=Math.max(0,Math.floor((offset-H*.18)/full)),last=Math.floor((offset+H*1.18)/full);
+ for(const [id,t] of tiles)if(id<first||id>last)dropTile(id,t);
+ if(ctx){ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H)}
+ for(let id=first;id<=last;id++){
+  const t=tiles.get(id)||makeTile(id);
+  if(ctx)ctx.drawImage(t.image,0,id*full-offset,W,full+0.5)
+ }
+ for(const b of blocks){
+  if(!b.active)continue;
+  const top=b.y-offset;
+  if(top+b.height<-H*.25||top>H*1.25){
+   if(b.mesh||b.sprites||b.path)release(b);
+   continue
+  }
+  if(!shown(b))continue;
+  prepare(b);
+  if(gpu&&!b.mesh)makeMesh(b);
+  if(ctx&&!b.sprites)cacheSprites(b);
+  const distance=Math.abs(top+b.height*.5-H*.5)/Math.max(full,b.height+H*.35);
+  const lift=.25*(reduce.matches?1:smooth((.5-distance)/.46));
+ const z=lift*Math.min(b.size*(b.index?1.47:.84),D*(b.index?.033:.054));
+ const brightness=.8*smooth(lift/.25);
+ if(gpu){b.mesh.visible=z>.05;b.mesh.scale.z=z+.1;
+ b.material.emissiveIntensity=(b.index?.018:.01)+(b.index?.115:.092)*brightness;
+ b.material.color.setScalar(1+brightness*(b.index?.2:.35));
+
+ }
+ if(ctx&&z>.05)project(b,z,brightness)
+ }
+ if(gpu)gpu.render(scene,camera)
+}
+const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
+
+let previous=0,slow=0,rest;
+function fallback(err){
+ if(err)console.error(err);
+ disabled=true;surface.remove();
+ for(const b of blocks)b.el.classList.remove('in-wall')
+}
+function tick(now){
+ frame=0;if(disabled)return;
  try{
   if(dirty){layout();dirty=false}
-  ctx.clearRect(0,0,W,H);
-  for(const g of glyphs.values())g.count=0;
-  for(const b of blocks){
-   if(!b.w||!shown(b)){b.rows=null;continue}
-   const r=b.el.getBoundingClientRect();
-   if(r.width&&r.height&&r.bottom>-50&&r.top<H+50)paint(b,r);
-   else b.rows=null;
-  }
-  if(gpu){
-   for(const g of glyphs.values())if(g.mesh){
-    g.mesh.count=g.count;g.mesh.visible=!!g.count;
-    if(g.count){g.mesh.instanceMatrix.needsUpdate=true;g.mesh.instanceColor.needsUpdate=true}
-   }
-   gpu.render(scene,camera)
-  }
- }catch(err){
-  console.error(err);disabled=true;plate.remove();surface.remove();
-  for(const b of blocks)b.el.classList.remove('in-wall')
- }
+  const dt=now-previous;previous=now;
+  slow=dt>34&&dt<130?slow+1:0;
+  if(slow>=5&&quality===1){quality=.75;resize()}
+  draw();
+  clearTimeout(rest);
+  if(quality<1)rest=setTimeout(()=>{quality=1;slow=0;resize();request()},220)
+ }catch(err){fallback(err)}
 }
-let disabled=false;
-function request(){if(!frame&&!disabled)frame=requestAnimationFrame(draw)}
-function resize(){dirty=true;request()}
-surface.addEventListener('webglcontextlost',()=>{gpu=null;surface.remove();request()});
+function request(){if(!frame&&!disabled)frame=requestAnimationFrame(tick)}
+function invalidate(){dirty=true;request()}
+surface.hidden=true;
+surface.addEventListener('webglcontextlost',()=>fallback());
 addEventListener('scroll',request,{passive:true});
-addEventListener('resize',resize);
-addEventListener('pageshow',resize);
-const changes=new MutationObserver(resize);
+addEventListener('resize',invalidate);addEventListener('pageshow',invalidate);
+const changes=new MutationObserver(invalidate);
 for(const el of article.querySelectorAll('details'))changes.observe(el,{attributes:true,attributeFilter:['open']});
-article.addEventListener('toggle',resize,true);
-reduced.addEventListener('change',request);
-new ResizeObserver(resize).observe(article);
+article.addEventListener('toggle',invalidate,true);
+reduce.addEventListener('change',request);
+new ResizeObserver(invalidate).observe(article);
 request()
 })();

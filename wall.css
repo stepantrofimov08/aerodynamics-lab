@@ -1,4 +1,4 @@
-.wall-layer{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:2}
+.wall-layer{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:-1}
 .stage-two .in-wall{position:relative;top:auto;height:var(--height);color:transparent!important;overflow:hidden;font-weight:700}
 .stage-two .in-wall *{color:inherit!important}
 .stage-two .in-wall::selection,.stage-two .in-wall *::selection{background:#a8cd8666}

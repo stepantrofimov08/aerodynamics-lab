@@ -38,6 +38,30 @@ const edgeMat=wallMat.clone();
 edgeMat.color.setScalar(.78);
 edgeMat.emissive.set(0x171b1f);
 
+// A polished graphite finish on the wall only. Edge and face materials stay independent.
+wallMat.roughness=.24;
+wallMat.metalness=.22;
+wallMat.specularIntensity=.85;
+wallMat.clearcoat=.32;
+wallMat.clearcoatRoughness=.19;
+function stripLights(g,w,h,opacity){
+ const shine=g.createLinearGradient(0,0,w,.23*w);
+ for(const [x,a] of [[0,0],[.12,.04],[.22,.36],[.256,.88],[.276,1],[.316,.28],[.4,.08],[.57,0],[.76,.04],[.83,.16],[.864,.64],[.88,.62],[.916,.12],[1,0]])
+  shine.addColorStop(x,'rgba(217,231,247,'+a*opacity+')');
+ g.fillStyle=shine;g.fillRect(0,0,w,h)
+}
+if(gpu){
+ // A small studio environment is filtered once and shared by all wall tiles.
+ const faces=Array.from({length:6},(_,i)=>{
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');g.fillStyle='#14171a';g.fillRect(0,0,128,128);
+  if(i===4)stripLights(g,128,128,1);
+  return c
+ });
+ const env=new T.CubeTexture(faces);env.colorSpace=T.SRGBColorSpace;env.needsUpdate=true;
+ wallMat.envMap=env;wallMat.envMapIntensity=1.05
+}
+let reflectedLight;
 map.wrapT=T.RepeatWrapping;
 const panel=new T.Group(),tiles=new Map();
 scene.add(panel);
@@ -95,10 +119,15 @@ function makeWall(){
   const sx=(studio.naturalWidth-sw)/2;
   const sh=Math.min(studio.naturalHeight*.42,sw*full/(2*W));
   const half=Math.ceil(full/2);
-  g.filter='brightness(1.18) contrast(.93)';
+  g.filter='brightness(1.52) contrast(.88)';
   g.drawImage(studio,sx,0,sw,sh,0,0,W,half);
   g.save();g.translate(0,full);g.scale(1,-1);
   g.drawImage(studio,sx,0,sw,sh,0,0,W,half);g.restore()
+ }
+ if(ctx){
+  reflectedLight=document.createElement('canvas');
+  reflectedLight.width=W;reflectedLight.height=H;
+  stripLights(reflectedLight.getContext('2d'),W,H,.115)
  }
  map.needsUpdate=true
 }
@@ -265,6 +294,7 @@ function draw(){
   const t=tiles.get(id)||makeTile(id);
   if(ctx)ctx.drawImage(t.image,0,id*full-offset,W,full+0.5)
  }
+ if(ctx)ctx.drawImage(reflectedLight,0,0);
  for(const b of blocks){
   if(!b.active)continue;
   const top=b.y-offset;

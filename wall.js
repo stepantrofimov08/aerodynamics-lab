@@ -19,6 +19,7 @@ const blocks=[...article.querySelectorAll('h2,h3,h4,p')].map(el=>{
  const text=el.textContent.trim().replaceAll('’',"'").replace(/\s+/g,' ');
  return {el,text,title:el.tagName!=='P',words:text.split(' ')}
 }).filter(b=>!b.el.querySelector('sub,code')&&[...b.text].every(c=>face.data.glyphs[c]));
+const shown=b=>!b.el.closest('details:not([open]),[hidden]');
 const width=s=>[...s].reduce((v,c)=>v+face.data.glyphs[c].ha/units,0);
 const smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
 const sun=new T.DirectionalLight(0xfff9f2,2.1);
@@ -66,9 +67,11 @@ function layout(){
   camera.updateProjectionMatrix();camera.projectionMatrix.elements[8]=.52;camera.projectionMatrix.elements[9]=-.86;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  }
- const widths=blocks.map(b=>b.el.clientWidth);
+ const widths=blocks.map(b=>shown(b)?b.el.clientWidth:0);
  blocks.forEach((b,i)=>{
-  const w=widths[i];if(!w||w===b.w&&b.viewport===W)return;
+  const w=widths[i];
+  if(!w){b.rows=null;b.w=0;b.el.classList.remove('in-wall');return}
+  if(w===b.w&&b.viewport===W)return;
   b.viewport=W;b.w=w;
   const wide=W>850;
   const desired=b.title?(b.el.tagName==='H2'?Math.min(56,W*(wide?.04:.076)):Math.min(29,W*.051)):Math.min(20,Math.max(15,W*.014));
@@ -99,11 +102,12 @@ function prepare(b){
 function paint(b,rect){
  if(!b.rows)prepare(b);
  const size=b.size,title=b.title,x=rect.left;
- const f=reduced.matches?1:smooth((.5-Math.abs((rect.top+rect.height/2-H/2)/(H*.8+rect.height*.55)))/.46);
+ const distance=Math.abs(rect.top+rect.height/2-H/2);
+ const f=reduced.matches?1:smooth((H*.44+rect.height*.25-distance)/(H*.32));
  const z=.25*f*Math.min(size*(title?.84:1.47),D*(title?.054:.033));
  const amount=.8*smooth(f);
  const shade=(title?.01:.018)+(title?.092:.115)*amount;
- const light=.048*(1+amount*(title?.35:.2))+shade;
+ const light=(title?.133:.21)*(1-f)+(.048*(1+amount*(title?.35:.2))+shade)*f;
  b.rows.forEach(({path,letters},i)=>{
   const y=rect.top+i*b.step+size*1.05;
   if(y<-size||y>H+size*2)return;
@@ -112,7 +116,7 @@ function paint(b,rect){
   ctx.strokeStyle='#050608';ctx.stroke(path);
   const base=Math.round((title?103:128)*(1-.93*smooth(f/.45)));ctx.fillStyle='rgb('+base+','+(base+4)+','+(base+8)+')';ctx.fill(path,'evenodd');
   if(z>.05){
-   ctx.save();ctx.translate(z*.43,z*.71);
+   ctx.save();ctx.translate(z*.62,z*.94);
    ctx.fillStyle='rgba(0,0,0,'+amount+')';ctx.fill(path,'evenodd');ctx.restore();
    if(gpu){
     for(const a of letters)stamp(a.g,x+a.x,y,size,z,light)
@@ -135,8 +139,9 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   for(const g of glyphs.values())g.count=0;
   for(const b of blocks){
+   if(!b.w||!shown(b)){b.rows=null;continue}
    const r=b.el.getBoundingClientRect();
-   if(r.width&&r.bottom>-50&&r.top<H+50)paint(b,r);
+   if(r.width&&r.height&&r.bottom>-50&&r.top<H+50)paint(b,r);
    else b.rows=null;
   }
   if(gpu){
@@ -158,6 +163,8 @@ surface.addEventListener('webglcontextlost',()=>{gpu=null;surface.remove();reque
 addEventListener('scroll',request,{passive:true});
 addEventListener('resize',resize);
 addEventListener('pageshow',resize);
+const changes=new MutationObserver(resize);
+for(const el of article.querySelectorAll('details'))changes.observe(el,{attributes:true,attributeFilter:['open']});
 article.addEventListener('toggle',resize,true);
 reduced.addEventListener('change',request);
 new ResizeObserver(resize).observe(article);

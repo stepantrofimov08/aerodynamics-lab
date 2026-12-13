@@ -1,5 +1,15 @@
 (() => {
 'use strict';
+const monitor=document.createElement('aside');
+monitor.setAttribute('aria-label','Relief diagnostics');
+monitor.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:100;pointer-events:none;white-space:pre;padding:8px 11px;background:#090c10e8;border:1px solid #ffffff36;border-radius:5px;color:#dce5eb;font:12px/1.5 monospace;letter-spacing:0';
+monitor.textContent='HTML · Relief inactive';
+document.body.append(monitor);
+function displayDepth(nearest=[]){
+ const describe=i=>nearest[i]?nearest[i].value.toFixed(1)+'%':'—';
+ const label=(gpu?'WebGL 2':'Canvas 2D')+(reduce.matches?' · Reduced motion':'')+'\nDepth  ·  max 25%\nTitle '+describe(0)+'   Text '+describe(1);
+ if(monitor.textContent!==label)monitor.textContent=label;
+}
 if (!window.THREE || typeof face==='undefined' || !window.Path2D) return;
 const T=THREE, article=document.querySelector('#stage-two');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -245,7 +255,8 @@ function project(b,z,amount){
 
 function draw(){
  const bounds=article.getBoundingClientRect();
- if(bounds.top>=H){surface.hidden=true;return}
+ if(bounds.top>=H){surface.hidden=true;displayDepth();return}
+ const nearest=[];
  surface.hidden=false;
  offset=-bounds.top;panel.position.y=offset;
  surface.style.clipPath='inset('+Math.max(0,bounds.top)+'px 0 0)';
@@ -270,6 +281,9 @@ function draw(){
   const distance=Math.abs(top+b.height*.5-H*.5)/Math.max(full,b.height+H*.35);
   const lift=.25*(reduce.matches?1:smooth((.5-distance)/.46));
  const z=lift*Math.min(b.size*(b.index?1.47:.84),D*(b.index?.033:.054));
+ const delta=Math.abs(top+b.height/2-H/2);
+ if(top<H&&top+b.height>0&&(!nearest[b.index]||delta<nearest[b.index].delta))
+  nearest[b.index]={delta,value:z>.05?lift*100:0};
  const brightness=.8*smooth(lift/.25);
  if(gpu){b.mesh.visible=z>.05;b.mesh.scale.z=z+.1;
  b.material.emissiveIntensity=(b.index?.112:.085)+(b.index?.16:.145)*brightness;
@@ -278,14 +292,14 @@ function draw(){
  }
  if(ctx&&z>.05)project(b,z,brightness)
  }
- if(gpu)gpu.render(scene,camera)
+ if(gpu)gpu.render(scene,camera);displayDepth(nearest)
 }
 const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
 
 let previous=0,slow=0,rest;
 function fallback(err){
  if(err)console.error(err);
- disabled=true;surface.remove();
+ disabled=true;surface.remove();monitor.textContent='HTML · '+(err?'Render error':'WebGL context lost');
  for(const b of blocks)b.el.classList.remove('in-wall')
 }
 function tick(now){

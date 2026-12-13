@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Does more downforce always make a car faster? An automotive aerodynamics study by Stepan Trofimov.">
 <meta name="theme-color" content="#000000"><title>Aerodynamics — Stepan Trofimov</title>
-<link rel="stylesheet" href="style.css?v=38"><script defer src="intro.js?v=38"></script>
+<link rel="stylesheet" href="style.css?v=39"><script defer src="intro.js?v=38"></script>
 </head>
 <body>
 <main>
@@ -103,6 +103,44 @@
 <p>Each configuration followed a comparable training procedure, after which the resulting agents were evaluated through timed laps.</p>
 <p>With the vehicles prepared and the virtual drivers trained, I could finally return to the question that motivated the entire project.</p>
 <p><strong>Does more downforce always make a car faster?</strong></p>
+<details class="behind" id="behind-the-experiment">
+<summary>Behind the Experiment</summary>
+<h3>Building the simulation environment</h3>
+<p>Before I could investigate the effects of aerodynamics, I needed a way for a machine learning algorithm to drive a simulated car. I used Assetto Corsa together with Assetto Corsa Gym (ACGym), an open-source framework that connects reinforcement learning algorithms to the racing simulator.</p>
+<p>Assetto Corsa simulated vehicle dynamics, tyre behaviour and aerodynamic forces. Through ACGym, the model received real-time telemetry and used it to decide how to steer, accelerate and brake. A virtual controller called vJoy sent these inputs back to the simulator, much as a physical controller would for a human driver.</p>
+<p>I set up the training environment in Miniconda with Python 3.9.13 and PyTorch. CUDA support allowed me to train the neural networks on an NVIDIA RTX 5070.</p>
+<h3>The learning algorithm</h3>
+<p>Driving requires continuous adjustments. A driver can turn the steering wheel through a range of angles and vary the pressure on each pedal. For this reason, I chose Soft Actor-Critic (SAC), a reinforcement learning algorithm designed for continuous control.</p>
+<p>The actor uses the car’s current observations to choose an action. The critic estimates the long-term value of taking that action, accounting for what might happen further down the track. For instance, braking early costs speed immediately, but it can help the car stay on track and accelerate sooner on the way out of a corner.</p>
+<p>As the critic learns from experience, the actor uses its estimates to improve its decisions. SAC also rewards exploration through a quantity called entropy, which measures how much variety there is in the actions the agent might choose in a given situation. This encourages the agent to keep trying alternative strategies even after it has found one that works reasonably well.</p>
+<h3>How the neural network sees the track</h3>
+<p>Processing video frames would have added considerably to the computational cost of training. I gave the agent a numerical description of its surroundings using vehicle telemetry and the geometry of the circuit. At each decision step, the network received an observation vector describing the car’s movement, its position relative to the track and the shape of the road ahead.</p>
+<p>Initially, the agent received information about the next 300 metres of track. I suspected that this limited its ability to anticipate braking zones, so I extended the distance to 450 metres. The change gave the agent an earlier view of approaching corners, but it also changed what the numbers in the observation vector represented. The existing network had learned to interpret them over the original distance, so I restarted training.</p>
+<h3>Designing the reward function</h3>
+<p>My objective was to minimise lap time. Early in training, though, the agent struggled to get through even the first few corners. If it only received a reward at the finish line, it could spend thousands of steps learning very little about which decisions had helped it get there.</p>
+<p>I used a reward function that gave the agent feedback throughout the lap, encouraging progress along the circuit and higher speeds. Penalties and conditions for ending an attempt discouraged undesirable behaviour. Finding the right balance took several iterations. Too much emphasis on speed could encourage aggressive corner entries, while too little could favour an unnecessarily cautious approach.</p>
+<p>During the early stages of training, the agent repeatedly struggled with the same sections of the circuit. Even after thousands of additional training steps, it would sometimes make nearly identical mistakes.</p>
+<h3>Training the virtual driver</h3>
+<p>I began with a BMW Z4 GT3 at Monza. My first goal was to train a model that could navigate the circuit and learn how steering, braking and acceleration related to the shape of the track.</p>
+<p>Once I had a suitable base model, I used its neural network weights as the starting point for each Nissan GT-R configuration. This technique, known as transfer learning, let the agents adapt skills they had already learned in the BMW. I trained each GT-R independently so that none inherited a driving strategy developed specifically for another GT-R configuration.</p>
+<p>I saved intermediate versions of the model as checkpoints. These proved especially useful when further training made a previously consistent driver less reliable. Some models began leaving the circuit at corners they had mastered, while others became excessively cautious or stopped moving altogether. Comparing checkpoints allowed me to recover earlier driving strategies and test them against later ones.</p>
+<h3>Experience replay and training stability</h3>
+<p>Each interaction with the simulator produced a record of the car’s state, the action taken, the reward and the resulting state. The algorithm stored these records in a replay buffer and sampled them during training. This allowed the network to revisit earlier experiences and reduced its dependence on the most recent sequence of events.</p>
+<p>When I resumed training from a checkpoint, the network retained its learned parameters, but the replay buffer was not always restored with them. A driver that had already learned to complete a lap could begin updating its strategy using only a small sample of new experiences. This could destabilise training.</p>
+<p>I introduced a warm-up period so the agent could collect more experiences before the network resumed updating its parameters. I also continued to evaluate checkpoints regularly so I could detect a decline in performance and return to an earlier model.</p>
+<h3>Creating repeatable starting conditions</h3>
+<p>Returning the car to the same spot on the grid did not guarantee an identical start. Tyre condition, fuel level and residual movement could still vary between attempts. To control these variables, I combined the simulator’s native restart function with a custom Lua script.</p>
+<p>The restart restored the underlying vehicle state. The script then placed the car at a predefined position and orientation, and I cleared the steering, throttle and brake inputs from the previous attempt. I checked the telemetry logs to verify that the starting conditions were repeatable.</p>
+<p>I also added checks for failed resets, cars getting stuck and unexpected interruptions. These allowed longer training sessions to run without constant manual intervention.</p>
+<h3>Modelling the aerodynamic configurations</h3>
+<p>I used the original Nissan GT-R supplied with Assetto Corsa as the reference vehicle. For the fixed package, I based the modifications on an APR Performance front splitter, a Verus Engineering underbody and rear diffuser, and an APR GTC-500 rear wing.</p>
+<p>I used published manufacturer specifications and aerodynamic data to estimate how much mass, drag and downforce the components would add. Where the data was incomplete, I had to make assumptions about their behaviour. I incorporated the resulting parameters into the car’s physics configuration so the simulator could calculate their effects throughout a lap.</p>
+<p>For the active configuration, I kept the same maximum downforce and varied the aerodynamic characteristics with driving conditions. The system could reduce drag on straights, restore downforce in corners and increase drag under braking. I added 10 kg to represent the estimated mass of the actuators, supports and control hardware. This allowed me to test whether the time saved by adjusting the aerodynamics could justify the extra weight.</p>
+<h3>Evaluating the trained models</h3>
+<p>During training, the agent explored different actions to discover more effective driving strategies. For timed tests, I switched to deterministic operation so the agent would use its learned strategy without random exploration. I recorded telemetry throughout each session to check the results for each checkpoint.</p>
+<p>While reviewing the logs, I discovered that the simulator’s <code>BestLap</code> value could persist between model evaluations in the same session. A newly loaded model could appear to have set a time that actually belonged to the previous driver.</p>
+<p>I changed the evaluation process to monitor the completed lap counter. Whenever the counter advanced, I read the time of the lap just completed from the simulator’s <code>iLastTime</code> field. This allowed me to match each lap to the model that drove it and select the best recorded lap for each aerodynamic configuration.</p>
+</details>
 </div></details>
 </section>
 <section id="results">

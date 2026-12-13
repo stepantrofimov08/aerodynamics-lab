@@ -2,7 +2,7 @@
 'use strict';
 const monitor=document.createElement('aside');
 monitor.setAttribute('aria-label','Relief diagnostics');
-monitor.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:100;pointer-events:none;white-space:pre;padding:8px 11px;background:#090c10e8;border:1px solid #ffffff36;border-radius:5px;color:#dce5eb;font:12px/1.5 monospace;letter-spacing:0';
+monitor.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:100;pointer-events:none;white-space:pre;padding:8px 11px;background:#090c10e8;border:1px solid #ffffff36;border-radius:5px;color:#ababab;font:12px/1.5 monospace;letter-spacing:0';
 monitor.textContent='HTML · Relief inactive';
 document.body.append(monitor);
 function displayDepth(nearest=[]){
@@ -32,6 +32,8 @@ const map=new T.CanvasTexture(plate);map.colorSpace=T.SRGBColorSpace;map.generat
 // The top of the original studio frame contains only graphite plaster.
 const studio=document.querySelector('#poster'),hero=document.querySelector('#hero');
 const wallMat=new T.MeshPhysicalMaterial({map,roughness:.73,specularIntensity:.25});
+const ink='#ababab';
+const faceMat=new T.MeshBasicMaterial({color:ink,toneMapped:false});
 const edgeMat=wallMat.clone();
 edgeMat.color.setScalar(.78);
 edgeMat.emissive.set(0x171b1f);
@@ -61,9 +63,7 @@ function makeTile(id){
   g.save();g.translate(0,edge*.76);
   g.strokeStyle='rgba(200,212,220,.25)';g.lineWidth=edge*1.65;g.stroke(path);g.restore();
   g.strokeStyle='rgba(3,5,7,.94)';g.lineWidth=edge*2;g.stroke(path);
-  g.save();g.clip(path,'evenodd');g.drawImage(plate,0,start);
-  g.fillStyle=index?'rgba(193,201,208,.34)':'rgba(193,201,208,.30)';
-  g.fillRect(0,start,W,full);g.restore();
+  g.fillStyle='#111315';g.fill(path,'evenodd');
  }
 
  const tile={image:engraved};
@@ -95,6 +95,7 @@ function makeWall(){
   const sx=(studio.naturalWidth-sw)/2;
   const sh=Math.min(studio.naturalHeight*.42,sw*full/(2*W));
   const half=Math.ceil(full/2);
+  g.filter='brightness(1.18) contrast(.93)';
   g.drawImage(studio,sx,0,sw,sh,0,0,W,half);
   g.save();g.translate(0,full);g.scale(1,-1);
   g.drawImage(studio,sx,0,sw,sh,0,0,W,half);g.restore()
@@ -163,11 +164,11 @@ function makeMesh(b){
  const geo=new T.BufferGeometry();
  for(const [name,arr,k] of [['position',positions,3],['normal',normals,3],['uv',uv,2]])geo.setAttribute(name,new T.BufferAttribute(arr,k));
  geo.setIndex(new T.BufferAttribute(indices,1));geo.addGroup(0,nc,0);geo.addGroup(nc,ns,1);
- b.material=wallMat.clone();b.material.emissive.set(0xdce5eb);
- b.mesh=new T.Mesh(geo,[b.material,edgeMat]);b.mesh.position.z=-.1;b.mesh.castShadow=true;panel.add(b.mesh)
+
+ b.mesh=new T.Mesh(geo,[faceMat,edgeMat]);b.mesh.position.z=-.1;b.mesh.castShadow=true;panel.add(b.mesh)
 }
 function release(b){
- if(b.mesh){panel.remove(b.mesh);b.material.dispose();b.mesh.geometry.dispose();b.mesh=b.material=null}
+ if(b.mesh){panel.remove(b.mesh);b.mesh.geometry.dispose();b.mesh=null}
  if(b.sprites){for(const c of b.sprites)c.width=0;b.sprites=null}
  b.path=b.letters=null
 }
@@ -227,18 +228,16 @@ function cacheSprites(b){
  const c=document.createElement('canvas'),s=type==='shadow'?.5:Math.min(devicePixelRatio,1.5);
  c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);
  const g=c.getContext('2d');g.scale(s,s);g.translate(-x,-y);
- g.fillStyle='#252a2e';
+ g.fillStyle=type==='flat'?ink:'#252a2e';
  if(type==='shadow'){g.filter='blur('+(s*(b.index?2:9))+'px)';g.fillStyle='#000'}
  g.fill(b.path,'evenodd');
- if(type==='light'||type==='flat'||type==='side'){
+ if(type==='side'){
  g.globalCompositeOperation='source-atop';for(let top=Math.floor(y/full)*full;top<y+h;top+=full)g.drawImage(plate,0,top);
  if(type==='side'){g.fillStyle='rgba(114,125,133,.18)';g.fillRect(x,y,w,h)}
- if(type==='flat'){g.fillStyle=b.index?'rgba(193,201,208,.34)':'rgba(193,201,208,.30)';g.fillRect(x,y,w,h)}
- if(type==='light'){g.fillStyle=b.index?'rgba(198,207,214,.59)':'rgba(198,207,214,.53)';g.fillRect(x,y,w,h)}
  }
  return c
  }
- b.sprites=['shadow','side','flat','light'].map(sprite)
+ b.sprites=['shadow','side','flat'].map(sprite)
 }
 function project(b,z,amount){
  const [x,y,w,h]=b.box;
@@ -249,8 +248,7 @@ function project(b,z,amount){
  layer(0,0,z*.43,z*.71,Math.min(.8,amount*1.6));
  const count=Math.max(1,Math.ceil(z*(b.index?.42:.19)));
  for(let j=0;j<count;j++)layer(1,z*j/count);
- layer(3,z,-amount*.6,-amount*1.35,amount);
- layer(2,z);layer(3,z,0,0,amount);ctx.globalAlpha=1
+ layer(2,z);ctx.globalAlpha=1
 }
 
 function draw(){
@@ -284,13 +282,11 @@ function draw(){
  const delta=Math.abs(top+b.height/2-H/2);
  if(top<H&&top+b.height>0&&(!nearest[b.index]||delta<nearest[b.index].delta))
   nearest[b.index]={delta,value:z>.05?lift*100:0};
- const brightness=.8*smooth(lift/.25);
- if(gpu){b.mesh.visible=z>.05;b.mesh.scale.z=z+.1;
- b.material.emissiveIntensity=(b.index?.112:.085)+(b.index?.16:.145)*brightness;
- b.material.color.setScalar(1+brightness*(b.index?.2:.35));
+
+ if(gpu){b.mesh.scale.z=Math.max(.2,z+.1);b.mesh.castShadow=z>.05;
 
  }
- if(ctx&&z>.05)project(b,z,brightness)
+ if(ctx)project(b,z,.8*smooth(lift/.25))
  }
  if(gpu)gpu.render(scene,camera);displayDepth(nearest)
 }

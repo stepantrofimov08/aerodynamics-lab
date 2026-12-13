@@ -48,3 +48,10 @@ body::before{background-size:var(--studio-width,100%) 240%}
 #stage-two .experiment summary:hover{color:#e0e6ea;background-color:#869baa10}
 #stage-two .experiment summary:focus-visible{outline:2px solid #b4c3cd;outline-offset:5px}
 @media(prefers-reduced-motion:reduce){#stage-two .experiment summary,#stage-two .experiment summary::after{transition:none}}
+
+/* Fixed neutral type. Depth changes the silhouette and cast shadow only. */
+:root{--ink:#ababab}
+body::before,.hero-video{filter:brightness(1.18) contrast(.93)}
+.question,.byline,.contact a,.stage-two p,.stage-two p:first-child,
+.stage-two strong,.times thead th,#stage-two .experiment summary,
+#stage-two details[open]>summary,#stage-two .experiment summary:hover{color:var(--ink)}

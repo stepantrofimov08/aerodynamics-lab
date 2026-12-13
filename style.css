@@ -5,11 +5,17 @@
 @media(max-height:560px) and (min-width:651px){.question{font-size:34px}}
 
 .scene-content{position:absolute;inset:0;isolation:isolate}
-.hero{background:#000}
-.byline{position:absolute;top:calc(1.75rem + env(safe-area-inset-top));left:0;right:0;text-align:center;margin:0;color:#d6d9db;font:500 .9rem/1.5 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+
+.byline{position:absolute;top:calc(1.75rem + env(safe-area-inset-top));right:max(4%,1.25rem + env(safe-area-inset-right));text-align:right;margin:0;color:#d6d9db;font:500 .9rem/1.5 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 body{isolation:isolate;background:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:#101215 url("./gtr-intro-v31-poster.webp") center top/100% 240% no-repeat;pointer-events:none}
-main{background:linear-gradient(to bottom,#050608,transparent min(22vh,14rem)) 0 max(560px,100svh)/100% min(22vh,14rem) no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#101215 url("./gtr-intro-v31-poster.webp") center top/max(100%, 177.777778svh, 995.556px) 240% no-repeat;pointer-events:none}
+.hero{background:transparent}
+.hero-video{mask-image:linear-gradient(#000 86%,rgba(0,0,0,.92) 90%,rgba(0,0,0,.5) 95%,transparent)}
+@media(max-width:650px){
+ body::before{background-size:125% 240%}
+ .hero-video{mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+ .byline{right:max(6%,1rem + env(safe-area-inset-right));font-size:.875rem}
+}
 .contact{width:min(88%,76rem);margin:auto;border-top:1px solid #44494a;padding:clamp(2rem,6vw,5rem) 0;display:flex;align-items:baseline;justify-content:space-between;gap:1.75rem;flex-wrap:wrap}
 .contact h2{margin:0;font:500 clamp(2.2rem,4vw,4rem)/1.04 Arial,sans-serif;letter-spacing:-.05em}
 .contact address{display:flex;flex-wrap:wrap;gap:1.2rem 2rem;font:normal 1.125rem/1.5 Arial,sans-serif;min-width:0}
@@ -47,3 +53,4 @@ main{background:linear-gradient(to bottom,#050608,transparent min(22vh,14rem)) 0
 .times tbody tr:last-child td{color:var(--accent);font-weight:600}
 
 .behind{margin-top:2.5rem}.behind>summary{font-size:clamp(1.15rem,1.8vw,1.5rem);letter-spacing:-.02em}.behind code{color:var(--ink)}
+

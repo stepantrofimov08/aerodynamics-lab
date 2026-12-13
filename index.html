@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Does more downforce always make a car faster? An automotive aerodynamics study by Stepan Trofimov.">
+<meta name="theme-color" content="#000000"><title>Aerodynamics — Stepan Trofimov</title>
+<link rel="stylesheet" href="style.css?v=36"><script defer src="intro.js?v=32"></script><script defer src="exit-transition.js?v=33"></script>
+</head>
+<body>
+<main>
+<section class="hero" id="hero" aria-label="Introduction">
+<div class="scene-content" id="scene-content">
+<video id="intro" class="hero-video" muted autoplay playsinline preload="auto" aria-label="A Nissan GT-R in a lit studio, with visible floor reflections and volumetric wind-tunnel smoke flowing around its body."><source src="./gtr-intro-v31.mp4" type="video/mp4"></video>
+<img id="poster" class="hero-video poster" src="./gtr-intro-v31-poster.webp" alt="A Nissan GT-R against a graphite studio wall with a polished reflective floor." hidden>
+<video id="cloud" class="hero-video cloud-title" muted loop playsinline preload="auto" aria-hidden="true"><source src="./cloud-question-v31.webm" type="video/webm"></video>
+<img id="cloud-still" class="hero-video cloud-title" src="./cloud-question-v31.png" alt="" hidden>
+<h1 class="sr-only">Does more downforce always make a car faster?</h1>
+<div id="loading" class="loading" role="status" aria-label="Loading introduction"><span></span></div>
+<button id="play" class="play" type="button" aria-label="Play introduction" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg></button>
+<div class="controls"><button id="pause" type="button" disabled aria-label="Pause introduction"><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="resume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg></button><button id="replay" type="button" disabled aria-label="Replay introduction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/></svg></button></div>
+</div>
+<video id="exit-gust" class="exit-gust" muted playsinline preload="auto" aria-hidden="true" hidden><source src="./scroll-gust-v32.webm" type="video/webm"></video>
+<img id="gust-fallback" class="gust-fallback" src="./scroll-gust-v32.png" alt="" hidden>
+</section>
+<section id="stage-two" class="stage-two" aria-label="Aerodynamics" aria-hidden="true" tabindex="-1">
+<section>
+<h2>How air changes a car’s performance</h2>
+<div>
+<p>At low speeds, a rear wing makes little difference to the way a car feels. Double the speed, though, and the same wing can generate roughly four times as much downforce.</p>
+<p>As air flows over the body, beneath the floor and around the wheels, it changes speed and direction. The resulting pressure distribution, together with friction along the car’s surfaces, determines the aerodynamic forces acting on the car.</p>
+<p>Two of these forces are particularly important for lap time. <strong>Downforce</strong> presses the car towards the road, increasing the load on the tyres. <strong>Drag</strong> acts against the car’s motion through the air.</p>
+<p>With more load on the tyres, the car can generally generate greater braking and cornering forces. What makes downforce especially useful is that it increases tyre load without increasing the mass the tyres have to slow down or steer through a corner.</p>
+<p>Drag comes partly from friction and partly from differences in pressure around the car. The low-pressure wake behind the body, the exposed surfaces of the wheels and the air passing through cooling ducts all contribute.</p>
+<p>Both forces follow the same basic relationship with speed.</p>
+<div class="equations"><span>F<sub>downforce</sub> = ½ ρ v² A C<sub>DF</sub></span><span>F<sub>drag</sub> = ½ ρ v² A C<sub>D</sub></span></div>
+<p>Here, ρ is air density, v is the car’s speed relative to the air, and A is the reference area. C<sub>DF</sub> and C<sub>D</sub> are the downforce and drag coefficients, with downforce taken as positive downwards.</p>
+<p>The fourfold increase assumes that air density and both coefficients stay constant. On track, even a small change in ride height or wing angle can alter the airflow enough to change those coefficients.</p>
+</div></section>
+<section>
+<h2>Finding the right aerodynamic balance</h2>
+<div>
+<p>Two cars can set the same lap time in very different ways. One might carry more speed through every fast corner, while the other catches up on the straights.</p>
+<p>Increasing the angle of attack of a rear wing usually generates more downforce, but it also increases drag. Beyond a certain angle, airflow can separate from much of the wing’s surface. Drag may continue to rise even as downforce falls.</p>
+<p>Where the extra downforce acts matters too. Adding load mainly at the rear can give the rear tyres more grip while leaving the front tyres to reach their limit first. The driver may then find that the car runs wide even though it produces more downforce overall.</p>
+<p>The hardware carries a penalty of its own. Wings, supports and actuators add mass. That mass is still there in a slow corner, where aerodynamic forces are relatively weak. It takes more force to accelerate the car at the same rate and more energy must be dissipated when braking from the same speed.</p>
+<p>The best compromise depends on the circuit. A wing setting that saves time through a series of fast bends may cost more than it saves on a circuit with long straights. Monza, where I tested the GT-R, is a particularly good example of why straight-line speed matters.</p>
+</div></section>
+<section>
+<h2>Active aerodynamics</h2>
+<div>
+<p>A fixed wing keeps the same setting from the start of a straight to the end of the next corner. What if the car could change that setting along the way?</p>
+<p>Active aerodynamic systems move surfaces to suit different parts of a lap. On a straight, a wing flap can open to reduce drag. As the car approaches a corner, the flap can return to a higher-downforce position. Some systems can also turn the wing into an air brake by deliberately increasing drag.</p>
+<p>The challenge is to keep the car predictable during each change. If the rear wing suddenly reduces its load while the front remains unchanged, the aerodynamic balance shifts forwards.</p>
+<p>The Mercedes-AMG ONE shows how several parts can work together. In Highway mode, the rear wing is retracted and the louvres above the front wheels are closed. In Track mode, the car lowers its ride height, changes the position of the front diffuser flaps, opens the louvres and deploys the rear wing.</p>
+<p>Activating Race DRS retracts the rear wing flap and closes the front louvres to reduce drag. Mercedes-AMG reports that this also reduces downforce by around 20% compared with Track mode. Braking or sufficient lateral acceleration automatically cancels DRS.</p>
+</div></section>
+<section>
+<h2>From aerodynamic forces to lap time</h2>
+<div>
+<p>A higher cornering speed can pay off well beyond the corner itself. A car that exits faster starts the following straight with an advantage. How long it keeps that advantage depends in part on how much extra drag it carries.</p>
+<p>That led me to the question behind this project. Would the time gained under braking and through corners outweigh the time lost to drag and additional mass? And if the car could reduce drag on the straights, would the gain justify the weight of the mechanism?</p>
+<p>To investigate this, I compared three Nissan GT-R configurations in a simulation at Monza. <strong>Stock</strong> provided the baseline. <strong>Aero</strong> added a fixed aerodynamic package. <strong>Aero Advanced</strong> had the same peak downforce as Aero, with active elements that could reduce drag on the straights.</p>
+</div></section>
+<section class="methodology">
+<details class="experiment">
+<summary>How was the experiment conducted?</summary>
+<div class="method-text">
+<h3>Designing the experiment</h3>
+<p>Understanding how aerodynamic forces affect a car is relatively straightforward. Predicting how these forces will influence an entire lap, however, is considerably more difficult. Every corner, braking zone and straight introduces a different combination of conditions, making it difficult to determine the overall effect of an aerodynamic modification through theoretical calculations alone.</p>
+<p>To investigate this, I decided to conduct an experiment in a simulated environment using Assetto Corsa, a racing simulator that allows individual vehicle parameters to be modified, including aerodynamic characteristics, mass and suspension settings.</p>
+<p>For the experiment, I selected the Nissan GT-R and the Monza circuit. Its combination of long straights, heavy braking zones and high-speed corners made it particularly suitable for exploring the relationship between downforce and aerodynamic drag.</p>
+<p>However, before I could begin comparing different aerodynamic configurations, I needed to address another variable that could significantly influence the results.</p>
+<p>The driver.</p>
+<h3>Why machine learning?</h3>
+<p>Even an experienced racing driver is unlikely to complete two perfectly identical laps. Small differences in braking points, steering inputs or acceleration can easily influence lap times by several tenths of a second.</p>
+<p>Considering that the performance differences between aerodynamic configurations could be of a similar magnitude, separating the effects of aerodynamics from human inconsistency would be particularly challenging.</p>
+<p>To reduce the influence of this variable, I decided to use machine learning to train a virtual driver capable of independently navigating the circuit and adapting to the characteristics of each vehicle.</p>
+<h3>How reinforcement learning works</h3>
+<p>Reinforcement learning is a branch of machine learning in which an agent learns to make decisions through interaction with its environment.</p>
+<p>The concept is relatively intuitive. Much like a person learning to drive, the agent begins with very little understanding of how its actions affect the behaviour of the car. Through repeated attempts, it gradually discovers which decisions lead to better outcomes.</p>
+<p>At each moment, the agent receives information about its surroundings and the current state of the vehicle, including its speed, position on the circuit and the road ahead. Based on this information, it determines how much to accelerate, brake and steer.</p>
+<p>The consequences of these actions are then evaluated through a reward function. Actions that contribute towards completing the circuit efficiently receive positive reinforcement, while undesirable behaviour, such as leaving the track or losing control, is penalised.</p>
+<p>Over time, the agent learns to associate particular situations with appropriate actions, gradually improving its ability to negotiate corners, identify braking points and maintain higher speeds throughout the lap.</p>
+<p>One of the most interesting aspects of this approach is that the agent does not need to be explicitly told where to brake or which racing line to follow. These behaviours can emerge through the learning process itself.</p>
+<h3>Applying machine learning to the experiment</h3>
+<p>Using machine learning offered an additional advantage beyond reducing human inconsistency.</p>
+<p>A car with greater downforce may be capable of braking later and carrying more speed through corners. Simply reproducing the same driving inputs across different configurations would prevent these advantages from being fully explored.</p>
+<p>I therefore trained the virtual driver independently for each aerodynamic configuration, starting from a common pretrained model. This allowed each agent to adapt its driving behaviour to the specific characteristics of the vehicle while maintaining a consistent training approach.</p>
+<p>During testing, the agents operated without the exploratory behaviour used during training, allowing their learned driving strategies to be evaluated more consistently.</p>
+<p>Although this approach could not eliminate every source of experimental variation, it allowed me to investigate how different aerodynamic configurations affected the performance achievable through an individually adapted driving strategy.</p>
+<h3>Experimental configurations</h3>
+<p>To examine the effects of both conventional and active aerodynamics, I created three different configurations of the Nissan GT-R.</p>
+<h4>Stock</h4>
+<p>The original vehicle configuration provided by the simulator served as the baseline against which all subsequent modifications were compared.</p>
+<h4>Aero</h4>
+<p>The second configuration introduced a fixed aerodynamic package consisting of a front splitter, an aerodynamic underbody, a rear diffuser and a rear wing.</p>
+<p>The aerodynamic characteristics and additional mass of these components were estimated using publicly available manufacturer data, with assumptions made where complete information was unavailable.</p>
+<p>This configuration was intended to represent the performance of a vehicle equipped with conventional aftermarket aerodynamic modifications.</p>
+<h4>Aero Advanced</h4>
+<p>The final configuration introduced an active aerodynamic system capable of adjusting its characteristics throughout the lap.</p>
+<p>The system was designed to produce the same maximum downforce as the fixed aerodynamic package while reducing drag on straights and increasing aerodynamic resistance during braking.</p>
+<p>An additional 10 kg was included to account for the estimated mass of the mechanisms required to operate the system.</p>
+<p>This allowed me to investigate whether the benefits of actively controlling aerodynamic forces would be sufficient to compensate for the additional weight and complexity of the system.</p>
+<h3>Conducting the experiment</h3>
+<p>All three configurations were tested on the same circuit under consistent environmental conditions. The starting position and vehicle state were reset between attempts to reduce the influence of external variables.</p>
+<p>Each configuration followed a comparable training procedure, after which the resulting agents were evaluated through timed laps.</p>
+<p>With the vehicles prepared and the virtual drivers trained, I could finally return to the question that motivated the entire project.</p>
+<p><strong>Does more downforce always make a car faster?</strong></p>
+</div></details>
+</section>
+<section id="results">
+<h2>The results</h2>
+<div>
+<p>The heaviest GT-R set the fastest lap at Monza. The car with the fixed aerodynamic package finished behind the standard car.</p>
+<table class="times">
+<caption>Best lap times relative to Stock at Monza</caption>
+<thead><tr><th scope="col">Configuration</th><th scope="col">Time difference</th></tr></thead>
+<tbody>
+<tr><th scope="row">Stock</th><td>0.000 s</td></tr>
+<tr><th scope="row">Aero</th><td>+0.630 s</td></tr>
+<tr><th scope="row">Aero Advanced</th><td>−1.394 s</td></tr>
+</tbody></table>
+<p>I compared the best lap recorded for each configuration. Aero took 0.630 seconds longer than Stock to complete the lap. Aero Advanced improved on Stock by 1.394 seconds.</p>
+</div></section>
+<section>
+<h2>Why was the fixed package slower?</h2>
+<div>
+<p>One possible explanation lies in the long straights at Monza. The faster the car travels, the more power it needs to overcome even a small increase in drag.</p>
+<p>Multiplying the drag force by speed gives the power required to overcome aerodynamic drag.</p>
+<div class="equations"><span>P = F<sub>D</sub> v = ½ ρ C<sub>D</sub> A v³</span></div>
+<p>With air density and the drag coefficient held constant, doubling the speed increases drag fourfold. At twice the speed, the engine must therefore deliver eight times as much power to overcome drag alone.</p>
+<p>The fixed package also added mass, which could slow acceleration out of corners. Any time gained under braking or through the bends may have been too small to offset those losses.</p>
+</div></section>
+<section>
+<h2>The advantage of active aerodynamics</h2>
+<div>
+<p>Aero Advanced was <strong>2.024 seconds faster</strong> than Aero despite carrying an extra 10 kg for the active system.</p>
+<p>Both packages were designed to produce the same maximum downforce. The difference was when each could use it. On a straight, the active system could reduce drag. Under braking, it could increase resistance, then restore downforce for the corner.</p>
+<p>In this simulation, the active car’s advantage was large enough to outweigh the extra mass of the mechanism.</p>
+</div></section>
+<section>
+<h2>Limitations of the experiment</h2>
+<div>
+<p>Each virtual driver started from the same pretrained model and learned to drive its own version of the GT-R. That gave each driver a chance to exploit the car’s strengths, but it also meant that differences in driving strategy could affect the final times.</p>
+<p>The results also depend on how Assetto Corsa models the car. Where manufacturers did not publish complete data, I had to estimate some aerodynamic properties and component masses.</p>
+<p>This comparison covers one car on one circuit. Repeating the tests with independently trained drivers would help establish how consistently the gaps appear. A circuit with more fast corners and shorter straights would also test whether the fixed package could recover the time it lost at Monza.</p>
+</div></section>
+<section>
+<h2>Does more downforce always make a car faster?</h2>
+<div>
+<p><strong>No.</strong> In my tests at Monza, the GT-R with more downforce from a fixed package was slower than Stock. The active car achieved the fastest lap with the same peak downforce as the fixed package.</p>
+<p>What matters over a full lap is how much time extra grip saves in the corners, how much drag costs on the straights and how much weight the car carries throughout both.</p>
+</div></section>
+</section>
+
+</main>
+<noscript><style>.loading,.controls{display:none!important}</style></noscript>
+</body>
+</html>

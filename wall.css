@@ -10,3 +10,4 @@
  .wall-layer{display:none}
  .stage-two .in-wall{height:auto;overflow:visible;color:inherit!important;position:static}
 }
+@media(min-width:851px){#stage-two{width:min(80%,76rem)}}

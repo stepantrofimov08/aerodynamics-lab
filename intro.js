@@ -32,10 +32,21 @@ async function loadIntro(){
  const timeout=setTimeout(()=>controller.abort(),120000);
  try{
   // Wait for the complete response, including the last byte, before assigning a source.
-  const response=await fetch(video.dataset.src,{signal:controller.signal});
-  if(response.status!==200)throw Error('Incomplete video response');
-  const file=await response.blob();
-  if(!file.size)throw Error('Empty video');
+  let file;
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    const response=await fetch(video.dataset.src,{signal:controller.signal,cache:attempt?'reload':'default'});
+    const range=/^bytes 0-(\d+)\/(\d+)$/.exec(response.headers.get('Content-Range')||'');
+    const completeRange=response.status===206&&range&&Number(range[1])+1===Number(range[2]);
+    if(response.status!==200&&!completeRange)throw Error('Incomplete video response');
+    file=await response.blob();
+    const length=completeRange?Number(range[2]):Number(response.headers.get('Content-Length'));
+    if(!file.size||(!response.headers.get('Content-Encoding')&&length&&file.size!==length))throw Error('Incomplete video file');
+    break;
+   }catch(error){
+    if(attempt||controller.signal.aborted)throw error;
+   }
+  }
   clearTimeout(timeout);
   const objectURL=URL.createObjectURL(file);
   window.addEventListener('pagehide',event=>{

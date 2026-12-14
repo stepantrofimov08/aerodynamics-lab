@@ -36,6 +36,30 @@
   }
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()}).observe(panel);
   reduce.addEventListener('change',animate);
+  // Construct the curves in wing coordinates. Match the tangent on
+  // both sides of each join, with a horizontal approach upstream.
+  let drawnAngle;
+  function drawFlow(stall){
+    drawnAngle=angle;
+    const c=Math.cos(rad*angle), s=Math.sin(rad*angle);
+    const local=(x,y)=>[300+(x-300)*c+(y-210)*s,210-(x-300)*s+(y-210)*c];
+    const pair=p=>p.map(n=>n.toFixed(2)).join(' ');
+    for(const {g,sign,i} of lines){
+      const lower=sign>0;
+      const gap=sign*i*17;
+      const separation=lower ? stall*2.6 : 0;
+      const nose=local(160,(lower?249:185)+gap);
+      const shoulder=local(235,(lower?271:180)+gap+separation*.3);
+      const aft=local(340,(lower?236:194)+gap+separation);
+      const tail=local(470,(lower?224:196)+gap+separation);
+      const before=nose.map((v,k)=>v+.48*(v-shoulder[k]));
+      const after=tail.map((v,k)=>v+.44*(v-aft[k]));
+      const inlet=210+155*s+sign*(10+i*20);
+      const outlet=tail[1]-s*82-5;
+      const d=`M5 ${inlet} C94 ${inlet} ${pair(before)} ${pair(nose)} C${pair(shoulder)} ${pair(aft)} ${pair(tail)} C${pair(after)} 566 ${outlet} 616 ${outlet}`;
+      for(const line of g.children) line.setAttribute('d',d);
+    }
+  }
   function render(){
     const v=+speed.value, q=.5*1.225*(v/3.6)**2, area=.4;
     // Illustrative coefficient curves, not a measured polar.
@@ -62,13 +86,8 @@
     const dy=24+127*Math.sqrt(down/2600), dx=22+250*Math.sqrt(drag/2600);
     path('down-arrow',v?`M297 210v${dy-14}h-7l10 16 10 -16h-7V210Z`:'');
     path('drag-arrow',v?`M410 260h${dx-14}v-7l16 10 -16 10v-7H410Z`:'');
-    const rise=170*Math.sin(rad*angle);
-    for(const {g,motion,sign,i} of lines){
-      const offset=sign*(26+i*19), bend=rise*(1-i*.11);
-      const start=210+offset+bend*.55, end=210+offset-bend+(sign>0 ? stall*5 : 0);
-      const mid=210+offset+(sign>0?37+stall:0);
-      const d=`M5 ${start} C95 ${start} 103 ${210+offset+bend} 145 ${210+offset+bend} S215 ${mid+rise*.35} 300 ${mid} S424 ${end+rise*.2} 483 ${end} Q545 ${end-rise*.23} 600 ${end-rise*.37}`;
-      for(const line of g.children) line.setAttribute('d',d);
+    if(angle!==drawnAngle) drawFlow(stall);
+    for(const {g,motion,i} of lines){
       g.setAttribute('opacity',v? .82-i*.12:0);
       motion.updatePlaybackRate(Math.max(.01,v/150));
     }

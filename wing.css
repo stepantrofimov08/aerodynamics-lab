@@ -37,3 +37,4 @@
  #wing+section{margin-top:3rem;padding-top:3rem}
 }
 #down-label,#drag-label{paint-order:stroke;stroke:#1b1e20;stroke-width:5px;stroke-linejoin:round}
+#wing :is(svg,input,b,.w-key,td){filter:brightness(.89)}

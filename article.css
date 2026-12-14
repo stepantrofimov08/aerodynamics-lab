@@ -4,7 +4,22 @@
 .stage-two :is(h2,h3,h4,p){overflow-wrap:anywhere}
 .stage-two p{text-wrap:pretty}
 #stage-two:focus{outline:none}
-@media(min-width:851px){#stage-two,.contact{width:min(80%,76rem)}}
+/* Allow for both seams in the 2560px studio frame (x=281 and 2274).
+   The width of the covered frame is max(100%, 16/9 * hero height). */
+:root{
+ --joint-offset:max(38.8%,68.98svh,386.3px);
+ --inner-margin:max(6%,calc(50% - var(--joint-offset) + clamp(24px,3vw,56px)));
+}
+@media(max-width:650px){:root{--inner-margin:6%}}
+#stage-two,.contact{width:min(76rem,calc(100% - var(--inner-margin) - var(--inner-margin)))}
+.byline{right:max(var(--inner-margin),calc(1rem + env(safe-area-inset-right)))}
+.question{left:var(--inner-margin);width:calc(100% - var(--inner-margin) - var(--inner-margin))}
+.stage-two>section{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+@media(max-width:1050px){
+ .stage-two>section{display:block}
+ .stage-two h2{position:static;margin-bottom:1.5rem}
+}
+@media(max-width:420px){.equations{font-size:clamp(1rem,5vw,1.28rem)}.times th{overflow-wrap:anywhere}}
 #stage-two>section+section,.contact{border-color:rgba(176,189,200,.14)}
 #stage-two .experiment summary{
  --rim:rgba(177,190,202,.22);

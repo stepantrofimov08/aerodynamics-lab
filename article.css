@@ -19,7 +19,9 @@
  .stage-two>section{display:block}
  .stage-two h2{position:static;margin-bottom:1.5rem}
 }
-@media(max-width:420px){.equations{font-size:clamp(1rem,5vw,1.28rem)}.times th{overflow-wrap:anywhere}}
+.equations{font-size:clamp(1.85rem,2.7vw,2.25rem);gap:.65em 1.4em}
+@media(max-width:520px){.equations{font-size:min(6.9vw,1.85rem)}}
+@media(max-width:420px){.times th{overflow-wrap:anywhere}}
 #stage-two>section+section,.contact{border-color:rgba(176,189,200,.14)}
 #stage-two .experiment summary{
  --rim:rgba(177,190,202,.22);
@@ -60,3 +62,4 @@ body::before,.hero-video{filter:brightness(1.18) contrast(.93)}
 .question,.byline,.contact a,.stage-two p,.stage-two p:first-child,
 .stage-two strong,.times thead th,#stage-two .experiment summary,
 #stage-two details[open]>summary,#stage-two .experiment summary:hover{color:var(--ink)}
+

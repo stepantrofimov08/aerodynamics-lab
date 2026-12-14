@@ -1,0 +1,39 @@
+#wing{margin:clamp(3rem,7vw,7rem) auto 0;padding:clamp(1rem,3vw,2.4rem) 0 0;border-block-start:1px solid #b0bdc824;font-size:1.05rem;font-variant-numeric:tabular-nums;--line:#b0bdc830}
+#wing figcaption{display:grid;grid-template-columns:2fr 3fr;gap:8%;line-height:1.6;font-size:clamp(1.06rem,1.4vw,1.25rem)}
+#wing h3{margin:0;font:500 clamp(1.8rem,3.2vw,3rem)/1.12 Arial,sans-serif;letter-spacing:-.04em;text-wrap:balance}
+#wing>*:not(figcaption){width:min(100%,52rem);margin-inline:auto}
+#wing svg{display:block;overflow:visible;user-select:none}
+#wing .w-head,#wing label,#wing .w-scale{display:flex;align-items:baseline;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+#wing .w-head{margin-top:2.4rem;border-bottom:1px solid var(--line);padding-bottom:.8rem}
+#wing b{color:#c4e99a;font-size:1.3em;font-weight:500;margin-left:.4em}
+#flow-state{font-size:.88em}
+#dial{cursor:grab;touch-action:none;outline:none}
+#dial:active{cursor:grabbing}
+#dial:focus-visible #knob circle:first-child,#dial:hover #knob circle:first-child{stroke:#d9ffc2;stroke-width:2}
+#wing .w-key{display:flex;justify-content:center;gap:2em;font-size:.88em;padding-bottom:1.4rem;border-bottom:1px solid var(--line)}
+.w-key span:before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.5em;background:#ffa666}
+.w-key span+span:before{background:#65bdff}
+#wing label{margin-top:1.35rem}
+#wing input{display:block;height:34px;cursor:pointer;accent-color:#c4e99a;margin-block:0}
+#wing .w-scale{font-size:.82em;position:relative}
+.w-scale span:is(:nth-child(2),:nth-child(3)){position:absolute;left:33.33%;transform:translateX(-50%)}
+.w-scale span:nth-child(3){left:66.67%}
+#wing table{margin-top:1.6rem;border-collapse:collapse}
+#wing :is(th,td){padding:.77em 0;border-top:1px solid var(--line);text-align:left;font-weight:400}
+#wing td{text-align:right;color:#cdd4d8;white-space:nowrap;padding-left:.5em}
+#wing tr:nth-child(3) td{color:#c4e99a}
+#wing tr:last-child td{color:#ebc592}
+#wing .w-note{font-size:.88rem;line-height:1.55;border-top:1px solid var(--line);padding-top:1rem}
+#wing+section{margin-top:6vw;border-top:1px solid #b0bdc824;padding-top:6vw}
+@media(max-width:1050px){#wing figcaption{display:block}#wing h3{margin-bottom:1rem}}
+@media(max-width:600px){
+ #wing{font-size:.94rem}
+ #wing svg{margin-block:1rem}
+ #wing svg text{font-size:26px}
+ #wing #ticks text{font-size:24px}
+ #wing .w-key{gap:1em;font-size:.82em}
+ #knob circle:first-child{r:33px}#knob circle:last-child{r:19px}
+ #dial path{stroke-width:90px}
+ #wing+section{margin-top:3rem;padding-top:3rem}
+}
+#down-label,#drag-label{paint-order:stroke;stroke:#1b1e20;stroke-width:5px;stroke-linejoin:round}

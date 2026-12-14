@@ -1,0 +1,99 @@
+(() => {
+  const byId = id => document.getElementById(id);
+  const panel = byId('wing'), dial = byId('dial'), speed = byId('airspeed');
+  const svg = panel.querySelector('svg');
+  const rad = Math.PI / 180;
+  const point = (angle, r) => [300 + r*Math.cos(angle*rad), 210 - r*Math.sin(angle*rad)];
+  const attr = (id, name, value) => byId(id).setAttribute(name,value);
+  const path = (id,d) => attr(id,'d',d);
+  const write = (id,s) => byId(id).textContent = s;
+  const format = new Intl.NumberFormat('en-GB',{maximumFractionDigits:1});
+  let angle = 10;
+  for(let i=0; i<=25; i++){
+    const major = i%5 === 0;
+    const [x,y] = point(i,432);
+    byId('ticks').insertAdjacentHTML('beforeend',
+      `<path d="M${point(i,409)}L${point(i,major?423:415)}" stroke="#a9b5b8" stroke-width="2"/>`+
+      (major ? `<text x="${x}" y="${y+6}">${i}°</text>` : ''));
+  }
+  const lines = [];
+  for(const sign of [-1,1]){
+    for(let i=0;i<4;i++){
+      const g = document.createElementNS(svg.namespaceURI,'g');
+      g.innerHTML='<path stroke-width="1.25" opacity=".36"/><path stroke-width="2" stroke-dasharray="14 86" opacity=".7"/>';
+      byId('streams').append(g);
+      const motion = g.lastChild.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:900,iterations:Infinity});
+      lines.push({g,motion,sign,i});
+    }
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  function animate(){
+    for(const {motion} of lines){
+      if(visible && !reduce.matches && +speed.value) motion.play();
+      else motion.pause();
+    }
+  }
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()}).observe(panel);
+  reduce.addEventListener('change',animate);
+  function render(){
+    const v=+speed.value, q=.5*1.225*(v/3.6)**2, area=.4;
+    // Illustrative coefficient curves, not a measured polar.
+    const stall=Math.max(0,angle-15);
+    const cf=.25+.085*Math.min(angle,15)-.065*stall;
+    const cd=.035+.00085*angle**2+.009*stall;
+    const delta=q*cf, down=delta*area, drag=q*area*cd;
+    const df=format.format(down)+' N', dr=format.format(drag)+' N';
+    write('angle-read',angle+'°');
+    write('speed-read',v+' km/h');
+    write('flow-state',!v?'Still air':stall?'Flow separation':'Attached flow');
+    write('q-read',format.format(q)+' Pa');
+    write('delta-read',format.format(delta)+' Pa');
+    write('down-read',df);
+    write('drag-read',dr);
+    write('down-label','Downforce  '+df);
+    write('drag-label','Drag  '+dr);
+    attr('dial','aria-valuenow',angle);
+    attr('airspeed','aria-valuetext',v+' kilometres per hour');
+    attr('blade','transform',`rotate(${-angle} 300 210)`);
+    attr('knob','transform',`translate(${point(angle,405)})`);
+    path('progress',`M705 210A405 405 0 0 0 ${point(angle,405)}`);
+    attr('pressure','opacity',Math.pow(delta/6500,.38));
+    const dy=24+127*Math.sqrt(down/2600), dx=22+250*Math.sqrt(drag/2600);
+    path('down-arrow',v?`M297 210v${dy-14}h-7l10 16 10 -16h-7V210Z`:'');
+    path('drag-arrow',v?`M410 260h${dx-14}v-7l16 10 -16 10v-7H410Z`:'');
+    const rise=170*Math.sin(rad*angle);
+    for(const {g,motion,sign,i} of lines){
+      const offset=sign*(26+i*19), bend=rise*(1-i*.11);
+      const start=210+offset+bend*.55, end=210+offset-bend+(sign>0 ? stall*5 : 0);
+      const mid=210+offset+(sign>0?37+stall:0);
+      const d=`M5 ${start} C95 ${start} 103 ${210+offset+bend} 145 ${210+offset+bend} S215 ${mid+rise*.35} 300 ${mid} S424 ${end+rise*.2} 483 ${end} Q545 ${end-rise*.23} 600 ${end-rise*.37}`;
+      for(const line of g.children) line.setAttribute('d',d);
+      g.setAttribute('opacity',v? .82-i*.12:0);
+      motion.updatePlaybackRate(Math.max(.01,v/150));
+    }
+    animate();
+  }
+  function setAngle(value){
+    const next=Math.max(0,Math.min(25,Math.round(value)));
+    if(next!==angle){angle=next;render()}
+  }
+  function move(e){
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    setAngle(Math.atan2(210-p.y,Math.max(1,p.x-300))/rad);
+  }
+  dial.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    dial.setPointerCapture(e.pointerId);
+    dial.focus({preventScroll:true});
+    move(e);
+  });
+  dial.addEventListener('pointermove',e=>{if(dial.hasPointerCapture(e.pointerId))move(e)});
+  dial.addEventListener('keydown',e=>{
+    const values={ArrowUp:angle+1,ArrowRight:angle+1,ArrowDown:angle-1,ArrowLeft:angle-1,Home:0,End:25,PageUp:angle+5,PageDown:angle-5};
+    if(Object.hasOwn(values,e.key)){e.preventDefault();setAngle(values[e.key])}
+  });
+  speed.addEventListener('input',render);
+  render();
+  panel.hidden=false;
+})();

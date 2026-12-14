@@ -7,8 +7,8 @@
 <link rel="preload" as="image" href="./gtr-intro-v31-poster.webp">
 <link rel="stylesheet" href="style.css?v=53"><script defer src="intro.js?v=52"></script>
 <link rel="stylesheet" href="article.css?v=54">
-<link rel="stylesheet" href="wing.css?v=55">
-<script defer src="wing.js?v=55"></script>
+<link rel="stylesheet" href="wing.css?v=56">
+<script defer src="wing.js?v=56"></script>
 </head>
 <body>
 <main>
@@ -44,25 +44,21 @@
   </figcaption>
   <div class="w-head"><span>Wing angle <b id="angle-read"></b></span><span id="flow-state"></span></div>
   <svg viewBox="0 0 800 380" aria-label="Rear wing in side view, with air flowing from left to right" role="group">
-    <defs>
-      <linearGradient id="foil" x2="0" y2="1">
-        <stop stop-color="#f6fafc"/><stop offset=".18" stop-color="#a1acb4"/><stop offset=".58" stop-color="#515d68"/><stop offset="1" stop-color="#1b222a"/>
-      </linearGradient>
-      <radialGradient id="warm"><stop stop-color="#ff9957"/><stop offset="1" stop-color="#ff9957" stop-opacity="0"/></radialGradient>
-      <radialGradient id="cool"><stop stop-color="#52baff"/><stop offset="1" stop-color="#52baff" stop-opacity="0"/></radialGradient>
-      <linearGradient id="sector"><stop stop-color="#c5e8a4" stop-opacity="0"/><stop offset="1" stop-color="#c5e8a4" stop-opacity=".12"/></linearGradient>
-    </defs>
+
     <g aria-hidden="true">
       <g fill="#aebbc4" font-size="19"><text x="12" y="58">Airflow</text><path d="M12 75H98m-10 -6 10 6 -10 6" fill="none" stroke="#aebbc4" stroke-width="2"/></g>
       <g id="streams" fill="none" stroke="#9eb0bd"></g>
-      <path d="M300 210H705A405 405 0 0 0 667.055 38.84Z" fill="url(#sector)" stroke="#baceba" stroke-opacity=".32" stroke-dasharray="5 6"/>
+      <path d="M300 210H705A405 405 0 0 0 667.055 38.84Z" fill="none" stroke="#baceba" stroke-opacity=".32" stroke-dasharray="5 6"/>
       <g id="ticks" fill="#b9c3c8" font-size="18"></g>
       <path id="arc" d="M705 210A405 405 0 0 0 667.055 38.84" stroke="#7b888d" fill="none" stroke-width="3"/>
       <path id="progress" fill="none" stroke="#c4e99a" stroke-width="4"/>
       <g id="blade">
-        <g id="pressure"><ellipse cx="273" cy="193" rx="206" ry="62" fill="url(#warm)"/><ellipse cx="266" cy="251" rx="201" ry="63" fill="url(#cool)"/></g>
-        <path d="M130 210C130 187 232 205 470 210C324 226 226 268 150 232Q130 222 130 210Z" fill="url(#foil)" stroke="#c2cbd1" stroke-width="1.5"/>
-        <path d="M130 210H705" fill="none" stroke="#d4f5b5" stroke-dasharray="7 6" stroke-width="1.8"/>
+        <path d="M130 210C130 187 232 205 470 210C324 226 226 268 150 232Q130 222 130 210Z" fill="#343c43" stroke="#8e999f" stroke-width="1.5"/>
+        <g id="pressure" fill="none" stroke-linecap="round">
+          <path stroke="#ffa666" d="M130 210C130 187 232 205 470 210"/>
+          <path stroke="#65bdff" d="M470 210C324 226 226 268 150 232Q130 222 130 210"/>
+        </g>
+        <path d="M300 210H705" fill="none" stroke="#d4f5b5" stroke-dasharray="7 6" stroke-width="1.8"/>
       </g>
       <path id="down-arrow" fill="#c4e99a"/>
       <path id="drag-arrow" fill="#ebc592"/>
@@ -74,7 +70,7 @@
     </g>
     <g id="dial" tabindex="0" role="slider" aria-label="Wing angle in degrees" aria-valuemin="0" aria-valuemax="25" aria-valuenow="10">
       <path d="M705 210A405 405 0 0 0 667.055 38.84" fill="none" stroke="transparent" stroke-width="48" stroke-linecap="round"/>
-      <g id="knob"><circle r="23" fill="#c4e99a" fill-opacity=".16"/><circle r="12" fill="#c4e99a" stroke="#182215" stroke-width="3"/></g>
+      <g id="knob"><circle r="23" fill="transparent"/><circle r="12" fill="#c4e99a" stroke="#182215" stroke-width="3"/></g>
     </g>
   </svg>
   <div class="w-key"><span>Higher pressure</span><span>Lower pressure</span></div>
@@ -89,7 +85,7 @@
       <tr><th scope="row">Drag</th><td id="drag-read"></td></tr>
     </tbody>
   </table>
-  <div class="w-note">Illustrative model of a single wing with an area of 0.40 m² in air at 1.225 kg/m³. The assumed downforce coefficient peaks at 15° and falls as the flow separates. Mean pressure difference is estimated as downforce divided by wing area. Colours and arrows show relative changes. The GT-R experiment used separate data.</div>
+  <div class="w-note">Illustrative model of a single wing with an area of 0.40 m² in air at 1.225 kg/m³. The assumed downforce coefficient peaks at 15° and falls as the flow separates. Mean pressure difference is estimated as downforce divided by wing area. Thicker coloured lines indicate a larger pressure difference. Longer arrows indicate greater forces. The GT-R experiment used separate data.</div>
 </figure>
 <section>
 <h2>Finding the right aerodynamic balance</h2>

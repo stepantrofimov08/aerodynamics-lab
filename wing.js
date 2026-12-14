@@ -18,9 +18,9 @@
   }
   const lines = [];
   for(const sign of [-1,1]){
-    for(let i=0;i<4;i++){
+    for(let i=0;i<3;i++){
       const g = document.createElementNS(svg.namespaceURI,'g');
-      g.innerHTML='<path stroke-width="1.25" opacity=".36"/><path stroke-width="2" stroke-dasharray="14 86" opacity=".7"/>';
+      g.innerHTML='<path stroke-width="1.25" opacity=".26"/><path stroke-width="2" stroke-dasharray="14 86" opacity=".7"/>';
       byId('streams').append(g);
       const motion = g.lastChild.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:900,iterations:Infinity});
       lines.push({g,motion,sign,i});
@@ -58,7 +58,7 @@
     attr('blade','transform',`rotate(${-angle} 300 210)`);
     attr('knob','transform',`translate(${point(angle,405)})`);
     path('progress',`M705 210A405 405 0 0 0 ${point(angle,405)}`);
-    attr('pressure','opacity',Math.pow(delta/6500,.38));
+    attr('pressure','stroke-width',delta ? 1.5+5*Math.sqrt(delta/6500) : 0);
     const dy=24+127*Math.sqrt(down/2600), dx=22+250*Math.sqrt(drag/2600);
     path('down-arrow',v?`M297 210v${dy-14}h-7l10 16 10 -16h-7V210Z`:'');
     path('drag-arrow',v?`M410 260h${dx-14}v-7l16 10 -16 10v-7H410Z`:'');
